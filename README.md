@@ -6,6 +6,31 @@ A private, local-first assistant for the Mac: meeting notes, dictation, autocomp
 
 Mindora is in beta. Versions follow `MAJOR.MINOR.PATCH`, with `-beta.N` and `-rc.N` while testing; changes are in [CHANGELOG.md](CHANGELOG.md).
 
+## Install
+
+Mindora needs a Mac with Apple Silicon and macOS 27 or later. Three ways, all free:
+
+**One line in Terminal** (no approval step):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ShubhamGajjar/mindora/main/scripts/install.sh | sh
+```
+
+Add `-s -- --beta` after `sh` for betas. [The script](scripts/install.sh) is short: it downloads the release, checks its checksum and that it's signed by Mindora's own certificate, and puts it in Applications.
+
+**Homebrew:**
+
+```sh
+brew install --cask shubhamgajjar/mindora/mindora        # stable
+brew install --cask shubhamgajjar/mindora/mindora@beta   # betas
+```
+
+**Download:** the DMG from [Releases](https://github.com/ShubhamGajjar/mindora/releases); drag Mindora to Applications.
+
+**The first time you open it** (Homebrew and the download): Mindora is signed with its own certificate rather than one from Apple, so macOS blocks it once. Open **System Settings › Privacy & Security** and click **Open Anyway**. Or run `xattr -dr com.apple.quarantine /Applications/Mindora.app`.
+
+After that, Mindora updates itself (Settings › General › Updates, where you choose Stable or Beta), and your permissions stay granted across updates.
+
 ## Build and run
 
 You need:

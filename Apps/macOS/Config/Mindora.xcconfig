@@ -20,10 +20,11 @@ CURRENT_PROJECT_VERSION = 3
 // every update must be signed with (`make update-keys` creates the key; its private half stays in
 // the login Keychain). Empty: the updater stays off and Settings says so.
 // In this file `//` starts a comment, so write URLs as https:/$()/example.com/... ($() is empty).
-MINDORA_APPCAST_URL =
+MINDORA_APPCAST_URL = https:/$()/raw.githubusercontent.com/ShubhamGajjar/mindora/main/appcast.xml
 MINDORA_UPDATE_PUBLIC_KEY = hdMOio60FHftCkaE9HhQttY4MIT+1VHGvGncd0SjcEY=
-// Where released DMGs are downloaded from (`make appcast` writes it into the feed).
-MINDORA_DOWNLOAD_URL_PREFIX =
+// The GitHub repository releases are published to: each version's DMG and zip download from
+// https://github.com/<repo>/releases/download/v<version>/ (`make appcast`, scripts/install.sh).
+MINDORA_GITHUB_REPO = ShubhamGajjar/mindora
 
 // Signing: ad-hoc ("Sign to Run Locally") until M0.6 sets up a stable identity.
 // To sign with your Apple ID team sooner, create Config/Local.xcconfig (git-ignored) with:

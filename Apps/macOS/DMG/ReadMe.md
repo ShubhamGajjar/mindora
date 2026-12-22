@@ -57,8 +57,10 @@ Everything stays on your Mac: recordings, transcripts, what you type and what yo
 - **⌘R:** record a meeting
 - **⌃⌥M:** open or close the notch hub, or just hover over the notch
 
+## Updates
+Mindora updates itself. **Settings → General → Updates** lets you choose **Stable** or **Beta**, and check now.
+
 ## Feedback
-Found a bug, or love something? Tell the person who sent you this.
-<!-- Edit this line: how to reach you (Messages, email, a shared note…) -->
+Found a bug, or love something? Open an issue at **github.com/ShubhamGajjar/mindora/issues**.
 
 Thanks for trying Mindora.

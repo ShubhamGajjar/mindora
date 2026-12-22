@@ -24,7 +24,7 @@ XCODEBUILD   := xcodebuild -project $(PROJECT) -scheme Mindora -configuration $(
                 -destination "platform=macOS" -derivedDataPath $(DERIVED_DATA) -quiet \
                 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$$(inherited) Diarizer'
 
-.PHONY: help bootstrap gen build test test-core test-app test-tui tui install-tui install run dmg update-keys appcast lint ci clean
+.PHONY: help bootstrap gen build test test-core test-app test-tui tui install-tui install run dmg update-keys appcast cask lint ci clean
 
 help: ## List the tasks
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -70,6 +70,9 @@ update-keys: ## Make the updates' EdDSA signing key once (private half stays in 
 
 appcast: ## Sign the newest DMG and add it to releases/updates/appcast.xml on its channel (U1)
 	@scripts/make-appcast.sh
+
+cask: ## Write the Homebrew cask for the newest DMG into releases/homebrew/Casks (for the homebrew-mindora tap)
+	@scripts/make-cask.sh
 
 dmg: ## Release build packed as .build/Mindora-<version>.dmg (drag to Applications)
 	@$(MAKE) --no-print-directory build CONFIG=Release

@@ -114,6 +114,23 @@ case "$signing" in
       echo "The shared copy still carries another signature: $leftover" >&2
       exit 1
     fi
+    # macOS keeps a user's permissions (microphone, accessibility…) for the app's designated
+    # requirement. It must name this certificate, not one build's hash, or every update would ask
+    # for everything again. Checked, never assumed.
+    if [[ "$signing" == beta ]]; then
+      leaf=$(security find-certificate -c "Mindora Beta" -Z "$beta_keychain" | awk '/SHA-1 hash:/ {print tolower($3)}')
+      requirement=$(codesign -d -r - "$staging/Mindora.app" 2>&1 | grep '^designated' || true)
+      if [[ -z "$leaf" || "$requirement" != *"certificate leaf = H\"$leaf\""* ]]; then
+        echo "Mindora.app's designated requirement doesn't name the Mindora Beta certificate ($leaf): $requirement" >&2
+        exit 1
+      fi
+    fi
+    # Hardened Runtime stays off with a self-made certificate: its library validation needs a Team
+    # ID, which only Apple's certificates carry, and would refuse Sparkle and the engine at launch.
+    if codesign -dv "$staging/Mindora.app" 2>&1 | grep -q 'flags=.*runtime'; then
+      echo "Mindora.app has Hardened Runtime on, which a self-made certificate can't launch with." >&2
+      exit 1
+    fi
     ;;
   developer) ;;
   *) echo "MINDORA_DMG_SIGNING must be beta, developer or adhoc, not '$signing'" >&2; exit 1 ;;
@@ -143,4 +160,14 @@ else
   hdiutil create -volname "Mindora $display" -srcfolder "$staging" -ov -format ULFO "$dmg" >/dev/null
 fi
 hdiutil verify "$dmg" >/dev/null
+
+# The same app as a zip, for the one-line installer (scripts/install.sh). ditto, not zip: plain zip
+# can store a framework's symlinks as files, which breaks Sparkle's signature.
+zip="$out_dir/Mindora-$version.zip"
+rm -f "$zip"
+ditto -c -k --keepParent "$staging/Mindora.app" "$zip"
+# One checksum file per release, uploaded with the DMG and zip; the installer checks against it.
+sums="$out_dir/Mindora-$version-SHA256SUMS.txt"
+(cd "$out_dir" && shasum -a 256 "$(basename "$dmg")" "$(basename "$zip")") >"$sums"
 echo "$dmg ($(du -h "$dmg" | cut -f1)), Mindora $display (build $build), signed: $signing"
+echo "$zip and $(basename "$sums") beside it"

@@ -1,0 +1,15 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Mindora</title>
+        <item>
+            <title>1.5.0</title>
+            <pubDate>Mon, 21 Dec 2026 21:18:54 -0500</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>1.5.0 Beta 1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/ShubhamGajjar/mindora/releases/download/v1.5.0-beta.1/Mindora-1.5.0-beta.1.dmg" length="32688960" type="application/octet-stream" sparkle:edSignature="YHmvi/xTve3sWa6w6zIZ2WHmkhf9k0bm8nzOvLgIyhUhxaZdcQA30Pe9A2NeBiy+DXqws0zRI1VC75rVwv6KCA=="/>
+        </item>
+    </channel>
+</rss>
