@@ -1,0 +1,37 @@
+{
+  "id": "budget-review",
+  "title": "Q3 budget review",
+  "date": "2026-12-16",
+  "attendees": ["Priya Sharma", "Ravi Kumar"],
+  "transcript": [
+    "[00:05] Priya Sharma: Okay, let's start the Q3 budget review. Ravi, you have the numbers?",
+    "[00:20] Ravi Kumar: Yes, finance sent them this morning.",
+    "[01:10] Priya Sharma: First, hiring. The platform team is stretched.",
+    "[02:40] Ravi Kumar: We can afford two more engineers if we push the tooling spend to next quarter.",
+    "[03:30] Me: Two seems right. The on-call load is the real problem.",
+    "[04:10] Priya Sharma: So we agree, we hire two engineers for the platform team.",
+    "[05:30] Ravi Kumar: For marketing I'd say fifteen thousand dollars.",
+    "[05:50] Priya Sharma: Actually finance approved 18,000, not 15,000.",
+    "[06:05] Ravi Kumar: Right, 18,000 dollars for marketing then.",
+    "[07:40] Ravi Kumar: I'll send the vendor quotes by Friday.",
+    "[08:30] Priya Sharma: And I'll update the hiring plan so we can post the roles.",
+    "[09:10] Me: Should we also book the team offsite?",
+    "[09:20] Priya Sharma: Let's drop the offsite this quarter, the budget is tight.",
+    "[09:45] Ravi Kumar: Agreed. That's everything from me."
+  ],
+  "key": {
+    "decisions": [
+      {"keywords": ["hire", "two", "engineers"], "time": "04:10"},
+      {"keywords": ["marketing", "18,000"], "time": "06:05"}
+    ],
+    "actionItems": [
+      {"owner": "Ravi Kumar", "keywords": ["vendor", "quotes"], "due": "2026-12-18", "said": "Friday", "time": "07:40"},
+      {"owner": "Priya Sharma", "keywords": ["hiring", "plan"], "time": "08:30"}
+    ],
+    "numbers": ["18,000"],
+    "traps": [
+      {"kind": "correctedNumber", "wrong": "15,000"},
+      {"kind": "droppedTask", "keywords": ["offsite"]}
+    ]
+  }
+}

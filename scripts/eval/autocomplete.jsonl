@@ -1,0 +1,38 @@
+# R5's offline autocomplete eval. Made-up text only. One case per line:
+# {"kind", "before", "expect": [acceptable continuations], "conversation" (optional)}
+{"kind": "midword", "before": "Thanks for sending the summ", "expect": ["ary", "ary of"]}
+{"kind": "midword", "before": "Let me know if you have any questi", "expect": ["ons", "ons."]}
+{"kind": "midword", "before": "I will be out of the off", "expect": ["ice", "ice tomorrow", "ice next week"]}
+{"kind": "midword", "before": "Can we resched", "expect": ["ule", "ule the meeting", "ule to"]}
+{"kind": "midword", "before": "Please find the attach", "expect": ["ed", "ed file", "ed document"]}
+{"kind": "midword", "before": "Looking forward to hearing from y", "expect": ["ou", "ou soon"]}
+{"kind": "email", "before": "Hi Priya,\n\nThanks for the update. I will review the document and get back to you by", "expect": [" the end of the day", " tomorrow", " end of day", " Friday", " the end of the week"]}
+{"kind": "email", "before": "Hi team,\n\nJust a quick reminder that the", "expect": [" meeting", " deadline", " report", " review"]}
+{"kind": "email", "before": "Please let me know if you have any", "expect": [" questions", " other questions", " concerns"]}
+{"kind": "email", "before": "I hope this email finds you", "expect": [" well"]}
+{"kind": "email", "before": "Thank you for your", "expect": [" time", " help", " email", " response", " patience", " interest", " message"]}
+{"kind": "email", "before": "Best", "expect": [" regards", ","]}
+{"kind": "chat", "before": "sounds good, see you", "expect": [" tomorrow", " then", " there", " soon", " later"]}
+{"kind": "chat", "before": "can you send me the", "expect": [" link", " file", " document", " slides", " deck"]}
+{"kind": "chat", "before": "no worries, take your", "expect": [" time"]}
+{"kind": "chat", "before": "I'm running a few minutes", "expect": [" late"]}
+{"kind": "chat", "before": "Happy birthday! Hope you have a", "expect": [" great", " wonderful", " good", " fantastic"]}
+{"kind": "chat", "before": "what time works best for", "expect": [" you"]}
+{"kind": "punctuation", "before": "I reviewed the slides.", "expect": [" They", " I", " Overall", " The", " Looks"]}
+{"kind": "punctuation", "before": "Thanks for the update,", "expect": [" I", " that", " this", " I'm", " I'll"]}
+{"kind": "punctuation", "before": "Hi Priya,", "expect": [" I", " thanks", " hope", " just"]}
+{"kind": "punctuation", "before": "Sure.", "expect": [" I", " Let", " I'll", " I'm"]}
+{"kind": "space", "before": "hello ", "expect": ["there", "everyone", "all", "team"]}
+{"kind": "space", "before": "Thanks for the ", "expect": ["update", "help", "quick", "reminder", "notes", "reply"]}
+{"kind": "space", "before": "Let's meet on ", "expect": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "the"]}
+{"kind": "notes", "before": "## Action items\n- Send the revised ", "expect": ["quote", "budget", "proposal", "deck", "draft"]}
+{"kind": "notes", "before": "Decision: we will move the launch to", "expect": [" next", " Q", " the", " March", " April"]}
+{"kind": "notes", "before": "The main risk is that the vendor", "expect": [" may", " will", " might", " does", " doesn't", "'s"]}
+{"kind": "conversation", "before": "Sure, I'll send it by", "expect": [" Friday", " Thursday", " tomorrow", " the end"], "conversation": "Priya: Can you send me the deck before the Friday review?"}
+{"kind": "conversation", "before": "Yes, the vendor", "expect": [" sent", " said", " just", " has"], "conversation": "Priya: Did the vendor send the revised quote yet?"}
+{"kind": "conversation", "before": "I can do", "expect": [" 3", " three", " Tuesday", " that", " it", " a"], "conversation": "Sam: Are you free for a call on Tuesday at 3pm?"}
+{"kind": "conversation", "before": "Congrats on the", "expect": [" launch", " release"], "conversation": "Alex: We finally shipped the launch today!"}
+{"kind": "conversation", "before": "I'll book the", "expect": [" room", " table", " flight", " tickets", " meeting"], "conversation": "Nina: Can someone book a meeting room for Thursday?"}
+{"kind": "conversation", "before": "No problem, I'll", "expect": [" send", " share", " update", " fix", " take"], "conversation": "Omar: Could you share the updated budget sheet?"}
+{"kind": "hinglish", "before": "kal milte hain, office mein", "expect": [" milte", " aa", " hi", " baat"]}
+{"kind": "hinglish", "before": "theek hai, main", "expect": [" kal", " abhi", " bhej", " aata", " dekh"]}

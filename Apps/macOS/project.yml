@@ -1,0 +1,171 @@
+# Source of truth for Apps/macOS/Mindora.xcodeproj: edit this file, then run `make gen`.
+# Shared values (bundle IDs, version, signing) live in Config/Mindora.xcconfig.
+name: Mindora
+
+options:
+  deploymentTarget:
+    macOS: "27.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+
+configFiles:
+  Debug: Config/Mindora.xcconfig
+  Release: Config/Mindora.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    ENABLE_APP_SANDBOX: NO
+    DEAD_CODE_STRIPPING: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: $(MINDORA_CODE_SIGN_IDENTITY)
+    DEVELOPMENT_TEAM: $(MINDORA_DEVELOPMENT_TEAM)
+
+packages:
+  MindoraKit:
+    path: ../..
+  # Updates (U1): Sparkle 2, MIT. Only the app links it.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.7.0
+
+targets:
+  Mindora:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+      # The Live Activity's type and button intent, shared with the extension (N2).
+      - path: Shared
+      # The app icon, made in Icon Composer (light, dark and tinted).
+      - path: ../../Icon/MindoraIcon.icon
+        buildPhase: resources
+      # Mindora's licence and every third-party notice, shown in Settings › Acknowledgments: MIT,
+      # BSD and Apache need their notices inside the app, and GPL-3.0 its licence.
+      - path: ../../LICENSE
+        buildPhase: resources
+      - path: ../../THIRD_PARTY_NOTICES.md
+        buildPhase: resources
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Mindora
+        NSAudioCaptureUsageDescription: Mindora records the other side of your meetings from the call app's audio.
+        NSMicrophoneUsageDescription: Mindora records your side of meetings.
+        NSCalendarsFullAccessUsageDescription: Mindora names meeting notes after your calendar events and lists who was invited.
+        NSRemindersFullAccessUsageDescription: Mindora shows your reminders in the notch's calendar and lets you tick them off there.
+        NSAppleEventsUsageDescription: Mindora shows what's playing in Spotify or Music in the notch, with play, pause and skip, and runs the scripts and messages you approve for its agent.
+        NSCameraUsageDescription: Mindora shows your camera in the notch as a mirror when you ask for it, and takes a photo when you ask the agent to.
+        NSContactsUsageDescription: Mindora's agent looks up the people you ask it to message or email.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The release channel and pre-release number (docs/RELEASES.md): 1.5.0 + beta + 1 = 1.5.0-beta.1.
+        MindoraChannel: $(MINDORA_CHANNEL)
+        MindoraPrerelease: $(MINDORA_PRERELEASE)
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSUIElement: true
+        # mindora://meeting/<id>?t=<seconds>: the timestamp links in notes open the meeting (Q6).
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.mindora.meeting-link
+            CFBundleURLSchemes: [mindora]
+        # The engine helper's XPC service name; XPCEngineTransport.forMainBundle() reads it.
+        MindoraEngineService: $(MINDORA_ENGINE_BUNDLE_ID)
+        # Live Activities in the menu bar (N2), drawn by the MindoraWidgets extension.
+        NSSupportsLiveActivities: true
+        # Updates (U1): the feed and the EdDSA public key, from Mindora.xcconfig. Empty: the updater
+        # stays off. Checks and installs are on until changed in Settings › General › Updates.
+        SUFeedURL: $(MINDORA_APPCAST_URL)
+        SUPublicEDKey: $(MINDORA_UPDATE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUAutomaticallyUpdate: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MINDORA_APP_BUNDLE_ID)
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        ASSETCATALOG_COMPILER_APPICON_NAME: MindoraIcon
+        # Brand blue (App/Assets.xcassets), the default accent; the system accent setting still wins.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # The adapter's build script reads Vendor/ and writes .build/ (N1).
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    dependencies:
+      - package: MindoraKit
+        product: MindoraCore
+      - package: MindoraKit
+        product: MindoraPlatform
+      - package: MindoraKit
+        product: MindoraUI
+      - package: Sparkle
+        product: Sparkle
+      # Embedded in Mindora.app/Contents/XPCServices.
+      - target: MindoraEngineService
+      # Embedded in Mindora.app/Contents/PlugIns: the menu bar's Live Activity (N2).
+      - target: MindoraWidgets
+    # Now playing from any app (N1): the MediaRemote adapter's framework and Perl script, built from
+    # Vendor/mediaremote-adapter and signed with the app's identity. Nothing links against it.
+    postCompileScripts:
+      - name: Bundle the MediaRemote adapter
+        script: |
+          "$SRCROOT/../../scripts/build-mediaremote-adapter.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/MediaRemoteAdapter"
+        basedOnDependencyAnalysis: false
+
+  # Live Activities in the menu bar (N2): WidgetKit draws the compact item and the card. Its
+  # buttons are App Intents that run in the app. Extensions must be sandboxed.
+  MindoraWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Mindora Live Activities
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widgets/MindoraWidgets.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MINDORA_APP_BUNDLE_ID).Widgets
+        ENABLE_APP_SANDBOX: YES
+        # Live Activities on the Mac came with 27.3; the app itself still runs on 27.0.
+        MACOSX_DEPLOYMENT_TARGET: "27.3"
+
+  MindoraEngineService:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: EngineService
+    info:
+      path: EngineService/Info.plist
+      properties:
+        CFBundleDisplayName: Mindora Engine
+        CFBundlePackageType: "XPC!"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XPCService:
+          ServiceType: Application
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MINDORA_ENGINE_BUNDLE_ID)
+    dependencies:
+      - package: MindoraKit
+        product: MindoraCore
+      - package: MindoraKit
+        product: MindoraEngine
+
+schemes:
+  Mindora:
+    build:
+      targets:
+        Mindora: all
+    run:
+      config: Debug
+    archive:
+      config: Release

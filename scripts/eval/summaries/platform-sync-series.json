@@ -1,0 +1,36 @@
+{
+  "id": "platform-sync-series",
+  "title": "Platform sync",
+  "date": "2026-12-15",
+  "attendees": ["Priya Sharma", "Ravi Kumar"],
+  "previous": {
+    "summary": "The team reviewed the Argo migration and the vendor shortlist.",
+    "actionItems": [
+      {"owner": "Ravi Kumar", "task": "send the vendor list", "time": "12:10"},
+      {"owner": "Priya Sharma", "task": "draft the migration plan for Argo", "time": "14:00"},
+      {"owner": "Me", "task": "book a room for the design review", "time": "15:30"}
+    ]
+  },
+  "transcript": [
+    "[00:10] Priya Sharma: Morning. Let's go through last week's items first.",
+    "[00:30] Ravi Kumar: I sent the vendor list on Wednesday, so that one's done.",
+    "[01:05] Priya Sharma: The migration plan for Argo is still open. I need the database numbers before I can finish it.",
+    "[01:40] Me: We don't need the room any more, the design review is happening on the call. Let's drop that.",
+    "[03:20] Ravi Kumar: The Argo staging cluster is up. Error rates are under one percent.",
+    "[05:00] Priya Sharma: Then we move the first service to Argo next Tuesday.",
+    "[06:15] Ravi Kumar: I'll share the database numbers with Priya tomorrow.",
+    "[07:30] Priya Sharma: Good. That's it for today."
+  ],
+  "key": {
+    "decisions": [{"keywords": ["first service", "argo"], "time": "05:00"}],
+    "actionItems": [
+      {"owner": "Ravi Kumar", "keywords": ["database numbers"], "due": "2026-12-16", "said": "tomorrow", "time": "06:15"}
+    ],
+    "numbers": [],
+    "followUps": [
+      {"keywords": ["vendor list"], "status": "done"},
+      {"keywords": ["migration plan"], "status": "open"},
+      {"keywords": ["room"], "status": "dropped"}
+    ]
+  }
+}

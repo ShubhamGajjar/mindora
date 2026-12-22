@@ -1,0 +1,29 @@
+# MQ1's offline dictation eval. Made-up text only. One case per line:
+# {"kind", "heard" (as the recognizer wrote it), "expect": [acceptable outputs], "language"?, "script"?, "app"? (bundle ID),
+#  "url"?, "before"? (text before the cursor), "clipboard"?, "names"? (must come out exactly)}
+# Run: Mindora --cleanup --eval scripts/eval/dictation.jsonl
+{"kind": "filler", "heard": "um so I was thinking we could uh meet on Friday", "expect": ["So I was thinking we could meet on Friday.", "I was thinking we could meet on Friday."]}
+{"kind": "filler", "heard": "yeah so the the build is green now", "expect": ["Yeah, so the build is green now.", "So the build is green now.", "The build is green now."]}
+{"kind": "filler", "heard": "I mean like we should probably ship it tomorrow", "expect": ["I mean, we should probably ship it tomorrow.", "We should probably ship it tomorrow."]}
+{"kind": "filler", "heard": "okay uh let me check and get back to you", "expect": ["Okay, let me check and get back to you."], "app": "com.tinyspeck.slackmacgap"}
+{"kind": "filler", "heard": "basically the client wants the report by end of day", "expect": ["Basically, the client wants the report by end of day.", "The client wants the report by end of day."]}
+{"kind": "question", "heard": "can you send me the deck before the call", "expect": ["Can you send me the deck before the call?"]}
+{"kind": "question", "heard": "what time works for you tomorrow", "expect": ["What time works for you tomorrow?"], "app": "com.apple.MobileSMS"}
+{"kind": "question", "heard": "do we still need the staging server", "expect": ["Do we still need the staging server?"]}
+{"kind": "question", "heard": "how much did the vendor quote for the license", "expect": ["How much did the vendor quote for the license?"], "app": "com.apple.mail"}
+{"kind": "instruction", "heard": "remind everyone to fill in the survey by Thursday", "expect": ["Remind everyone to fill in the survey by Thursday."]}
+{"kind": "instruction", "heard": "write a short summary of the meeting for the team", "expect": ["Write a short summary of the meeting for the team."]}
+{"kind": "names", "heard": "send it to priya sharma and copy ravi", "expect": ["Send it to Priya Sharma and copy Ravi."], "clipboard": "Priya Sharma <priya@example.com>", "names": ["Priya Sharma"]}
+{"kind": "names", "heard": "the argo migration is blocked on the vault team", "expect": ["The Argo migration is blocked on the Vault team.", "The Argo migration is blocked on the vault team."], "before": "Status update for Argo: ", "names": ["Argo"]}
+{"kind": "names", "heard": "thanks ananya I'll review the pr tonight", "expect": ["Thanks Ananya, I'll review the PR tonight.", "Thanks, Ananya. I'll review the PR tonight."], "app": "com.tinyspeck.slackmacgap", "names": ["Ananya"]}
+{"kind": "names", "heard": "meeting with northwind traders moved to monday", "expect": ["Meeting with Northwind Traders moved to Monday."], "clipboard": "Northwind Traders quarterly review", "names": ["Northwind Traders"]}
+{"kind": "numbers", "heard": "the budget is fifteen thousand dollars for q3", "expect": ["The budget is $15,000 for Q3.", "The budget is fifteen thousand dollars for Q3.", "The budget is 15,000 dollars for Q3."]}
+{"kind": "numbers", "heard": "we grew twelve percent last quarter", "expect": ["We grew 12% last quarter.", "We grew twelve percent last quarter.", "We grew 12 percent last quarter."]}
+{"kind": "list", "heard": "we need milk eggs and bread", "expect": ["We need milk, eggs and bread.", "We need milk, eggs, and bread."]}
+{"kind": "list", "heard": "first update the docs second fix the tests third ship it", "expect": ["First, update the docs. Second, fix the tests. Third, ship it.", "1. Update the docs\n2. Fix the tests\n3. Ship it"]}
+{"kind": "hinglish", "heard": "कल मीटिंग है ना", "expect": ["Kal meeting hai na?", "Kal meeting hai na."], "language": "hi", "script": "roman"}
+{"kind": "hinglish", "heard": "मैं पांच बजे तक डेक भेज दूंगा", "expect": ["Main paanch baje tak deck bhej dunga.", "Main 5 baje tak deck bhej dunga."], "language": "hi", "script": "roman"}
+{"kind": "hinglish", "heard": "हाँ ठीक है लेकिन बजट अभी फाइनल नहीं है", "expect": ["Haan, theek hai, lekin budget abhi final nahi hai.", "Haan theek hai, lekin budget abhi final nahi hai."], "language": "hi", "script": "roman", "app": "net.whatsapp.WhatsApp"}
+{"kind": "hinglish", "heard": "प्रिया को बोलो रिपोर्ट कल तक चाहिए", "expect": ["Priya ko bolo report kal tak chahiye."], "language": "hi", "script": "roman", "names": ["Priya"]}
+{"kind": "gujlish", "heard": "હા હું કાલે આવીશ", "expect": ["Haa, hu kale aavish.", "Haa hu kale aavish."], "language": "gu", "script": "roman"}
+{"kind": "code", "heard": "git push origin main", "expect": ["git push origin main"], "app": "com.mitchellh.ghostty"}

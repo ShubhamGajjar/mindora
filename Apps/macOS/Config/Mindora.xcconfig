@@ -1,0 +1,35 @@
+// Build settings shared by Mindora.app and its engine helper.
+// project.yml reads the MINDORA_* values, so this is the one place to change them.
+
+// Bundle IDs. macOS ties permissions (mic, screen recording, accessibility) and
+// Keychain items to them: changing them after Phase 1 means granting everything again.
+MINDORA_BUNDLE_ID_PREFIX = dev.shubhamgajjar
+MINDORA_APP_BUNDLE_ID = $(MINDORA_BUNDLE_ID_PREFIX).Mindora
+MINDORA_ENGINE_BUNDLE_ID = $(MINDORA_APP_BUNDLE_ID).Engine
+
+// The version, by docs/RELEASES.md: MARKETING_VERSION is MAJOR.MINOR.PATCH only (macOS wants plain
+// numbers there); the channel (alpha, beta, rc, stable) and the pre-release number live beside it,
+// so this is 1.5.0-beta.1. CURRENT_PROJECT_VERSION is the build number: one more for every build
+// that leaves this Mac, never reused or lowered (2.0.0 was build 2).
+MARKETING_VERSION = 1.5.0
+MINDORA_CHANNEL = beta
+MINDORA_PRERELEASE = 1
+CURRENT_PROJECT_VERSION = 3
+
+// Updates (U1, docs/RELEASES.md): where Sparkle reads the feed, and the EdDSA public key that
+// every update must be signed with (`make update-keys` creates the key; its private half stays in
+// the login Keychain). Empty: the updater stays off and Settings says so.
+// In this file `//` starts a comment, so write URLs as https:/$()/example.com/... ($() is empty).
+MINDORA_APPCAST_URL =
+MINDORA_UPDATE_PUBLIC_KEY = hdMOio60FHftCkaE9HhQttY4MIT+1VHGvGncd0SjcEY=
+// Where released DMGs are downloaded from (`make appcast` writes it into the feed).
+MINDORA_DOWNLOAD_URL_PREFIX =
+
+// Signing: ad-hoc ("Sign to Run Locally") until M0.6 sets up a stable identity.
+// To sign with your Apple ID team sooner, create Config/Local.xcconfig (git-ignored) with:
+//   MINDORA_CODE_SIGN_IDENTITY = Apple Development
+//   MINDORA_DEVELOPMENT_TEAM = <your 10-character team ID>
+MINDORA_CODE_SIGN_IDENTITY = -
+MINDORA_DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
