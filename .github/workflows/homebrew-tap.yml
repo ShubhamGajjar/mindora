@@ -1,0 +1,61 @@
+# Keeps the Homebrew tap (github.com/<owner>/homebrew-mindora) in step with releases, so a release
+# is published from this repo only. When a GitHub release is published, this downloads its DMG,
+# writes the cask with scripts/make-cask.sh (mindora@beta.rb for betas and release candidates,
+# mindora.rb for stable) and pushes it to the tap's Casks/ folder.
+#
+# Needs a repository secret TAP_TOKEN: a fine-grained token with Contents: Read and write on the
+# homebrew-mindora repository only. To redo a release by hand: Actions > Update Homebrew tap >
+# Run workflow, with its tag (for example v1.5.0-beta.1).
+name: Update Homebrew tap
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, for example v1.5.0-beta.1
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  cask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the release DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .build
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Mindora-*.dmg' --dir .build
+
+      - name: Write the cask
+        run: |
+          dmg=".build/Mindora-${TAG#v}.dmg"
+          test -f "$dmg" || { echo "The release $TAG has no $dmg" >&2; exit 1; }
+          scripts/make-cask.sh "$dmg"
+
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ github.repository_owner }}/homebrew-mindora
+          token: ${{ secrets.TAP_TOKEN }}
+          path: tap
+
+      - name: Push the cask to the tap
+        run: |
+          mkdir -p tap/Casks
+          cp releases/homebrew/Casks/*.rb tap/Casks/
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks
+          if git diff --cached --quiet; then echo "The tap is already up to date."; exit 0; fi
+          git commit -m "Mindora ${TAG#v}"
+          git push

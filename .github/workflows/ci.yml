@@ -1,19 +1,31 @@
-# Runs `make ci` (toolchain check, import lint, package tests, app self-test)
-# on every push to main and every pull request. Needs a runner image that has
-# Xcode 27; untested until the repo is on GitHub.
+# GitHub's macOS runners only have Xcode 26 so far, and Mindora needs Xcode 27 (the macOS 27 SDK),
+# so the full build and tests can't run there yet. Until they can:
+#   - lint runs on every push to main and every pull request (no Xcode needed);
+#   - test (`make ci`: toolchain check, import lint, package tests, app self-test) runs only when
+#     started by hand from the Actions tab. Put push / pull_request back on it once
+#     `macos-latest` ships Xcode 27.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: make lint
+
   test:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
