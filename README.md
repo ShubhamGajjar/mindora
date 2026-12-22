@@ -2,6 +2,10 @@
 
 A private, local-first assistant for the Mac: meeting notes, dictation, autocomplete and a voice and chat assistant whose memory is your Obsidian vault.
 
+https://github.com/user-attachments/assets/163951d4-250b-4c8c-8318-22200d9057e2
+
+
+
 **Invisible on your screen shares.** The notch and its hub, the pill, dictation's overlay, autocomplete's suggestions and selection toolbar, and the intro are left out of screen captures: screenshots, screen recordings and screen sharing don't show them. On a call, people see what you share, never Mindora; a screenshot of your screen doesn't catch it either. (macOS's `NSWindow.sharingType = .none`, set on every Mindora overlay.)
 
 Mindora is in beta. Versions follow `MAJOR.MINOR.PATCH`, with `-beta.N` and `-rc.N` while testing; changes are in [CHANGELOG.md](CHANGELOG.md).
