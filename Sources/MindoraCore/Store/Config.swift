@@ -267,6 +267,8 @@ public struct MindoraConfig: Codable, Sendable, Equatable {
         /// Calendars and reminder lists the hub leaves out (N3), by identifier: new ones show.
         public var hiddenCalendars: [String] = []
         public var hiddenReminderLists: [String] = []
+        /// Dragging a file out of the shelf moves it (the default) or copies it.
+        public var shelfDragOut = ShelfDragOut.move
 
         public init(
             notch: NotchPlacement = .auto, captions: Bool = true, appearance: AppAppearance = .system,
@@ -308,6 +310,7 @@ public struct MindoraConfig: Codable, Sendable, Equatable {
             artSeekBar = c.lenient(Bool.self, forKey: .artSeekBar) ?? true
             hiddenCalendars = c.lenient([String].self, forKey: .hiddenCalendars) ?? []
             hiddenReminderLists = c.lenient([String].self, forKey: .hiddenReminderLists) ?? []
+            shelfDragOut = c.lenient(ShelfDragOut.self, forKey: .shelfDragOut) ?? .move
         }
     }
 

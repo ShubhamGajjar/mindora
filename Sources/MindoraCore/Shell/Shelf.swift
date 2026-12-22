@@ -16,6 +16,20 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public var name: String { url.lastPathComponent }
 }
 
+/// What dragging a file out of the shelf does where it lands (`shell.shelfDragOut`; the user's ask,
+/// 2026-12-22). Move lets Finder move the file (on the same disk; another disk gets a copy) and
+/// takes it off the shelf; Copy never moves the original. Apps and browsers take a copy either way.
+public enum ShelfDragOut: String, Codable, Sendable, CaseIterable {
+    case move, copy
+
+    public var displayName: String {
+        switch self {
+        case .move: "Move"
+        case .copy: "Copy"
+        }
+    }
+}
+
 /// The shelf's files, kept across launches in a JSON file (`shelf.json`).
 public actor ShelfStore {
     public static let limit = 50
@@ -48,6 +62,17 @@ public actor ShelfStore {
     public func remove(_ id: String) -> [ShelfItem] {
         items.removeAll { $0.id == id }
         save()
+        return items
+    }
+
+    /// Drops files that are no longer there (moved or deleted since). Returns the shelf.
+    @discardableResult
+    public func pruneMissing() -> [ShelfItem] {
+        let kept = items.filter { FileManager.default.fileExists(atPath: $0.path) }
+        if kept.count != items.count {
+            items = kept
+            save()
+        }
         return items
     }
 

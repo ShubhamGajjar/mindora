@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, 
 
 ## [Unreleased]
 
+### Added
+- Notch › Shelf › Dragging a file out: Move (the default) or Copy. With Move, a file dropped in a Finder folder moves there and leaves the Shelf; with Copy the original never moves. Apps and browsers get a copy either way.
+
 ### Fixed
 - Files on the notch's Shelf can be dragged out again, to a Finder folder, a browser or any app. The notch used to close as the pointer left it, which cancelled the drag; it now stays open until you drop.
 

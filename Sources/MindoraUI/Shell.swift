@@ -57,6 +57,8 @@ public final class ShellModel {
     /// The hub's Home and Shelf tabs (`shell.hubHome`, `shell.hubShelf`; D7).
     public private(set) var hubHome = true
     public private(set) var hubShelf = true
+    /// Dragging a file out of the shelf moves or copies it (`shell.shelfDragOut`).
+    public private(set) var shelfDragOut = ShelfDragOut.move
     /// The visualizer's bars follow the sound (`shell.visualizerSound`; N1 fix).
     public private(set) var visualizerSound = true
     /// The three optional earcons (`shell.sounds`, B1); off by default.
@@ -131,6 +133,7 @@ public final class ShellModel {
                 }
                 if config.shell.hubHome != self.hubHome { self.hubHome = config.shell.hubHome }
                 if config.shell.hubShelf != self.hubShelf { self.hubShelf = config.shell.hubShelf }
+                if config.shell.shelfDragOut != self.shelfDragOut { self.shelfDragOut = config.shell.shelfDragOut }
                 if config.shell.showMenuBarIcon != self.showMenuBarIcon {
                     self.showMenuBarIcon = config.shell.showMenuBarIcon
                 }
@@ -265,6 +268,11 @@ public final class ShellModel {
         hubHome = home
         hubShelf = shelf
         Task { try? await config.update { $0.shell.hubHome = home; $0.shell.hubShelf = shelf } }
+    }
+
+    public func setShelfDragOut(_ choice: ShelfDragOut) {
+        shelfDragOut = choice
+        Task { try? await config.update { $0.shell.shelfDragOut = choice } }
     }
 
     public func isOn(_ feature: NotchFeature) -> Bool { features.contains(feature) }

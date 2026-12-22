@@ -184,6 +184,9 @@ public final class HubModel {
     func opened() {
         isOpen = true
         updateListening()
+        // A file moved or deleted since (dragged out with Move, say) leaves the shelf (review fix:
+        // the drag's own end can arrive after the hub closed, or not at all).
+        Task { shelf = await shelfStore.pruneMissing() }
         // The calendar always opens on today, whichever day was picked last (the user's ask,
         // 2026-12-20); a new day since it was last shown also reloads the next two days' calls.
         let today = Calendar.current.startOfDay(for: Date())
@@ -533,6 +536,21 @@ public final class HubModel {
 
     func removeFromShelf(_ ids: Set<String>) {
         Task { shelf = await shelfStore.remove(ids: ids) }
+    }
+
+    /// Files dragged out with Move: those no longer where they were (Finder moved them) leave the
+    /// shelf. Where they went isn't known, and a copy (another disk, an app) stays. Finder can take
+    /// a while (a big file to another disk, a Replace or Keep Both question), so this looks for 15 s;
+    /// opening the hub prunes what's gone after that.
+    func shelfFilesMovedOut(_ ids: [String]) {
+        guard shelf.contains(where: { ids.contains($0.id) }) else { return }
+        Task {
+            for _ in 0..<30 {
+                try? await Task.sleep(for: .milliseconds(500))
+                shelf = await shelfStore.pruneMissing()
+                if !shelf.contains(where: { ids.contains($0.id) }) { return }
+            }
+        }
     }
 
     /// Asks for a folder, then moves or copies `items` into it. Moved files stay on the shelf at
@@ -1612,6 +1630,12 @@ private struct ShelfTab: View {
                     return items.map(ShelfFile.init)
                 }
                 .dragContainerSelection(Array(selection))
+                // Move or Copy where a file lands outside Mindora (`shell.shelfDragOut`).
+                .dragConfiguration(DragConfiguration(
+                    operationsOutsideApp: .init(allowCopy: true, allowMove: hub.shell.shelfDragOut == .move)))
+                .onDragSessionUpdated { session in
+                    if case .ended(.move) = session.phase { hub.shelfFilesMovedOut(session.draggedItemIDs(for: String.self)) }
+                }
     }
 
     private var header: some View {

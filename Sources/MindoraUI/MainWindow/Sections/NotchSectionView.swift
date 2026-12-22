@@ -37,6 +37,7 @@ struct NotchSectionView: View {
                 }
                 lookSection
                 behaviourSection
+                if !pillMode { shelfSection }
                 // The hub's settings live on the Notch page only (the user's choice, 2026-12-21); they
                 // still apply to the hub that opens from the pill.
                 featuresSection
@@ -223,6 +224,40 @@ struct NotchSectionView: View {
                 ? "Click the pill to open its hub, or press ⌃⌥M."
                 : "Hover the notch to open the hub; on a display without one, hover the top centre of the screen. Hovering never takes the keyboard: click the hub or press ⌃⌥M to type in it.")
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Shelf
+
+    /// What dragging a file out of the shelf does (the user's ask, 2026-12-22): Move by default.
+    private var shelfSection: some View {
+        Section {
+            LabeledContent {
+                GlassSegmented(
+                    selection: Binding(get: { shell.shelfDragOut }, set: { shell.setShelfDragOut($0) }),
+                    options: ShelfDragOut.allCases, accessibilityTitle: "Dragging a file out"
+                ) { $0.displayName }
+                .fixedSize()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Dragging a file out")
+                    Text(NotchSectionView.shelfDragOutNote(shell.shelfDragOut))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .disabled(!shell.hubShelf)
+        } header: {
+            Text("Shelf")
+        } footer: {
+            Text("The shelf keeps a reference to each file, never a copy: removing a file from it leaves the file where it is.")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    static func shelfDragOutNote(_ choice: ShelfDragOut) -> String {
+        switch choice {
+        case .move: "Dropped in a Finder folder, the file moves there and leaves the shelf. Apps and browsers get a copy."
+        case .copy: "The original stays where it is; wherever you drop it gets a copy."
         }
     }
 

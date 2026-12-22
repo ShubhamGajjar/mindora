@@ -51,3 +51,20 @@ import Testing
         #expect(again.shell.pillStyle == .tinted)
     }
 }
+
+@Suite struct ShelfDragOutTests {
+    @Test func movesByDefaultAndKeepsTheChoice() throws {
+        let empty = try JSONDecoder().decode(MindoraConfig.self, from: Data("{}".utf8))
+        #expect(empty.shell.shelfDragOut == .move)
+        var config = MindoraConfig()
+        config.shell.shelfDragOut = .copy
+        let again = try JSONDecoder().decode(MindoraConfig.self, from: JSONEncoder().encode(config))
+        #expect(again.shell.shelfDragOut == .copy)
+    }
+
+    @Test func anUnknownValueFallsBackToMove() throws {
+        let odd = try JSONDecoder().decode(MindoraConfig.self, from: Data(#"{"shell":{"shelfDragOut":"teleport"}}"#.utf8))
+        #expect(odd.shell.shelfDragOut == .move)
+        #expect(ShelfDragOut.allCases.map(\.displayName) == ["Move", "Copy"])
+    }
+}

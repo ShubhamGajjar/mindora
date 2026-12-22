@@ -27,4 +27,19 @@ import Testing
         #expect(shelf.allSatisfy { $0.path.hasPrefix(target.standardizedFileURL.path) })
         #expect(await store.remove(ids: Set(items.map(\.id))).isEmpty)
     }
+
+    @Test func aFileMovedAwayLeavesTheShelfOthersStay() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "mindora-shelf-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let kept = root.appending(path: "kept.txt"), moved = root.appending(path: "moved.txt")
+        for url in [kept, moved] { try Data("x".utf8).write(to: url) }
+        let store = ShelfStore(file: root.appending(path: "shelf.json"))
+        await store.add([kept, moved])
+        try FileManager.default.moveItem(at: moved, to: root.appending(path: "elsewhere.txt"))  // Finder's move.
+        let shelf = await store.pruneMissing()
+        #expect(shelf.map(\.name) == ["kept.txt"])
+        // Saved: a new launch reads the same shelf.
+        #expect(await ShelfStore(file: root.appending(path: "shelf.json")).items.map(\.name) == ["kept.txt"])
+    }
 }
