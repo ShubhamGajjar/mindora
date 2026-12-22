@@ -735,7 +735,9 @@ public final class NotchController {
         }
         guard !hubPinned, hoverMonitors.isEmpty else { return }
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
-        dragBaseline = NSPasteboard(name: .drag).changeCount
+        // Never from a held button: a drag under way (out of the shelf, as a pinned hub hands over
+        // to hovering) would count as no drag (review fix).
+        if NSEvent.pressedMouseButtons & 1 == 0 { dragBaseline = NSPasteboard(name: .drag).changeCount }
         if let monitor = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
             let down = event.type == .leftMouseDown
             MainActor.assumeIsolated { self?.pointerMoved(mouseDown: down) }
@@ -770,10 +772,44 @@ public final class NotchController {
         buttonHeld && pasteboardChanged && hasFiles
     }
 
+    /// Something is being dragged out of the hub now (the button went down inside the open hub, is
+    /// still held, and the drag pasteboard changed since), so the hub stays open: closing it
+    /// mid-drag removed the drag's source and cancelled the drop (the user's report, 2026-12-22:
+    /// a file couldn't be dragged out of the shelf). A drag that only passes over the notch, from
+    /// Finder say, doesn't keep it open (review fix). It closes as usual once the button is let go.
+    nonisolated static func keepsOpenForDrag(buttonHeld: Bool, pasteboardChanged: Bool, startedInHub: Bool) -> Bool {
+        buttonHeld && pasteboardChanged && startedInHub
+    }
+
+    /// Whether the left button, while held, went down inside an open hub; nil while it's up.
+    private var pressStartedInHub: Bool?
+
+    private var dragInProgress: Bool {
+        NotchController.keepsOpenForDrag(
+            buttonHeld: NSEvent.pressedMouseButtons & 1 != 0, pasteboardChanged: NSPasteboard(name: .drag).changeCount != dragBaseline,
+            startedInHub: pressStartedInHub == true)
+    }
+
+    private func pointerInOpenHub() -> Bool {
+        let pointer = NSEvent.mouseLocation
+        return screens.contains { item in
+            item.state.expanded
+                && ShellGeometry.expanded(notch: item.notch, width: Self.expandedSize.width, height: Self.expandedSize.height)
+                    .contains(x: pointer.x, y: pointer.y)
+        }
+    }
+
     private func pointerMoved(mouseDown: Bool = false) {
         // The baseline is taken while no button is held, never from the mouse-down itself: that
         // event can be handled after Finder has already written the drag (review fix).
-        if NSEvent.pressedMouseButtons & 1 == 0 { dragBaseline = NSPasteboard(name: .drag).changeCount }
+        if NSEvent.pressedMouseButtons & 1 == 0 {
+            dragBaseline = NSPasteboard(name: .drag).changeCount
+            pressStartedInHub = nil
+        } else if pressStartedInHub == nil {
+            // The first look at a held button: the mouse-down itself (the local monitor sees clicks
+            // in the hub at once), or the poll.
+            pressStartedInHub = pointerInOpenHub()
+        }
         checkHover()
         updateHoverPoll()
     }
@@ -795,6 +831,8 @@ public final class NotchController {
     }
 
     private func stopHovering() {
+        // Nothing watches the button meanwhile, so what it pressed on is forgotten.
+        pressStartedInHub = nil
         hoverMonitors.forEach(NSEvent.removeMonitor)
         hoverMonitors = []
         hoverTimer?.invalidate()
@@ -854,8 +892,9 @@ public final class NotchController {
                 item.state.hoverSince = nil
                 item.state.dismissedUntilExit = false
                 guard item.state.expanded else { continue }
-                // Not while a menu from it is open or you're typing in it.
-                if menuOpen || typing(in: item) {
+                // Not while a menu from it is open, you're typing in it, or a drag (out of the
+                // shelf) is under way.
+                if menuOpen || typing(in: item) || dragInProgress {
                     item.state.leftSince = nil
                     continue
                 }
@@ -954,7 +993,16 @@ public final class NotchController {
             // (review fix: it closed under you, taking a quick note's keyboard with it).
             let pointer = NSEvent.mouseLocation
             let area = ShellGeometry.expanded(notch: item.notch, width: Self.expandedSize.width, height: Self.expandedSize.height)
-            if !area.contains(x: pointer.x, y: pointer.y) { self.collapse(item) }
+            if !area.contains(x: pointer.x, y: pointer.y) {
+                // A file being dragged out of the pinned hub's shelf: hovering takes over and
+                // keeps it open until the drop (review fix: the pin's end closed it mid-drag).
+                let held = NSEvent.pressedMouseButtons & 1 != 0
+                if held, NSPasteboard(name: .drag).changeCount != self.dragBaseline {
+                    self.pressStartedInHub = true
+                } else {
+                    self.collapse(item)
+                }
+            }
             self.refresh()
         }
         return true

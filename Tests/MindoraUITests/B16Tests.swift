@@ -57,4 +57,15 @@ import Testing
         #expect(NotchController.isFileDrag(buttonHeld: true, pasteboardChanged: true, hasFiles: true))
         #expect(!NotchController.isFileDrag(buttonHeld: false, pasteboardChanged: true, hasFiles: true))
     }
+
+    @Test func anOpenHubStaysOpenWhileSomethingIsDraggedOutOfIt() {
+        // A file dragged out of the shelf: pressed in the hub, still held, the drag pasteboard changed.
+        #expect(NotchController.keepsOpenForDrag(buttonHeld: true, pasteboardChanged: true, startedInHub: true))
+        // Let go: it closes as usual.
+        #expect(!NotchController.keepsOpenForDrag(buttonHeld: false, pasteboardChanged: true, startedInHub: true))
+        // Holding the button without a drag (moving a window) doesn't keep it open.
+        #expect(!NotchController.keepsOpenForDrag(buttonHeld: true, pasteboardChanged: false, startedInHub: true))
+        // A drag from Finder that only passes over the notch doesn't either.
+        #expect(!NotchController.keepsOpenForDrag(buttonHeld: true, pasteboardChanged: true, startedInHub: false))
+    }
 }

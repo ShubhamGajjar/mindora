@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, 
 
 ## [Unreleased]
 
+### Fixed
+- Files on the notch's Shelf can be dragged out again, to a Finder folder, a browser or any app. The notch used to close as the pointer left it, which cancelled the drag; it now stays open until you drop.
+
 ## [1.5.0-beta.1] - 2026-12-21
 
 **Channel:** Beta. The first public release. Everything below is new.
