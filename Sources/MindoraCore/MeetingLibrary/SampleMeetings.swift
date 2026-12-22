@@ -4,8 +4,8 @@ import Foundation
 /// so the library always looks recent.
 public enum SampleMeetings {
     public static let you = Participant(id: "you", name: "You", isMe: true)
-    public static let priya = Participant(id: "priya", name: "Priya Sharma")
-    public static let arjun = Participant(id: "arjun", name: "Arjun Mehta")
+    public static let priya = Participant(id: "maya", name: "Maya Chen")
+    public static let arjun = Participant(id: "daniel", name: "Daniel Okafor")
     public static let meera = Participant(id: "meera", name: "Meera Iyer")
     public static let daniel = Participant(id: "daniel", name: "Daniel Brooks")
     public static let sana = Participant(id: "sana", name: "Sana Qureshi")
@@ -31,17 +31,17 @@ public enum SampleMeetings {
         lines.add("00:38", arjun, "Mostly green. There are two blockers on the export flow, both in the CSV path.")
         lines.add("01:02", you, "Are those regressions or new bugs?")
         lines.add("01:09", arjun, "Regressions, from last week's date-format change. The fix is small, I'll have it up today.")
-        lines.add("02:20", priya, "I've put the status on screen. Three checks are left, and two of them are Arjun's blockers.")
+        lines.add("02:20", priya, "I've put the status on screen. Three checks are left, and two of them are Daniel's blockers.")
         lines.add("02:51", priya, "The third is the accessibility audit. It's mostly labels on the new charts.")
         lines.add("04:12", you, "Okay. Can we still do the release review on Wednesday?")
         lines.add("04:20", arjun, "Honestly, nahi lagta. QA ko kam se kam do din chahiye after the fix lands.")
-        lines.add("04:35", priya, "Review ko Thursday pe shift karte hain. That gives QA one clean run.")
+        lines.add("04:35", priya, "Let's move the review to Thursday. That gives QA one clean run.")
         lines.add("04:49", you, "Thursday works. I'll move the invite and tell the design team.")
         lines.add("07:31", priya, "Quick look at export usage. CSV is seventy-one percent of exports, so these blockers really matter.")
         lines.add("07:58", arjun, "That matches the support tickets. Most complaints are about dates showing up wrong in Excel.")
         lines.add("08:20", you, "Then let's add an ISO date option to the export sheet. Is that a small change?")
         lines.add("08:31", arjun, "Small hai. मैं आज शाम तक PR डाल दूँगा, review कल सुबह कर लेना।")
-        lines.add("09:05", you, "Perfect. Priya, can you own the release notes this time?")
+        lines.add("09:05", you, "Perfect. Maya, can you own the release notes this time?")
         lines.add("09:13", priya, "Yes. I'll draft them tomorrow and share them in the channel by Wednesday evening.")
         lines.add("21:40", priya, "Last slide, next week's plan: code freeze on Friday and the release on Monday morning.")
         lines.add("22:06", you, "Agreed. Anything else from either of you?")
@@ -79,14 +79,14 @@ public enum SampleMeetings {
             ],
             actionItems: [
                 MeetingActionItem(
-                    id: "ws-a1", task: "Fix the two CSV export regressions", owner: "Arjun", due: day(now, 0, hour: 18, minute: 0)),
+                    id: "ws-a1", task: "Fix the two CSV export regressions", owner: "Daniel", due: day(now, 0, hour: 18, minute: 0)),
                 MeetingActionItem(
                     id: "ws-a2", task: "Move the release review to Thursday and update the invite", owner: "You", isDone: true),
-                MeetingActionItem(id: "ws-a3", task: "Add an ISO date option to the export sheet", owner: "Arjun"),
+                MeetingActionItem(id: "ws-a3", task: "Add an ISO date option to the export sheet", owner: "Daniel"),
                 MeetingActionItem(
-                    id: "ws-a4", task: "Draft the 2.4 release notes and share them in the channel", owner: "Priya",
+                    id: "ws-a4", task: "Draft the 2.4 release notes and share them in the channel", owner: "Maya",
                     due: day(now, 1, hour: 18, minute: 0)),
-                MeetingActionItem(id: "ws-a5", task: "Add accessibility labels to the new charts", owner: "Arjun"),
+                MeetingActionItem(id: "ws-a5", task: "Add accessibility labels to the new charts", owner: "Daniel"),
             ],
             transcript: lines.all, slides: slides, notePath: "Meetings/Weekly sync.md")
     }
@@ -172,20 +172,20 @@ public enum SampleMeetings {
         var lines = Lines(prefix: "oo")
         lines.add("00:03", priya, "Hi! Just a quick one today, I have a hard stop at four thirty.")
         lines.add("00:20", you, "No problem. How's the release prep feeling?")
-        lines.add("00:31", priya, "Thoda hectic, but manageable. I'd like to hand off the QA triage to Arjun next sprint.")
+        lines.add("00:31", priya, "A bit hectic, but manageable. I'd like to hand off the QA triage to Daniel next sprint.")
         lines.add("01:10", you, "That makes sense. Let's raise it at planning so it's visible.")
         lines.add("12:40", priya, "Also, I'd like to go to the accessibility conference in March.")
         lines.add("13:02", you, "Yes, send me the details and I'll approve the budget.")
         return MeetingDetail(
             overview: MeetingOverview(
-                id: "mtg_one_on_one", title: "1:1 with Priya", start: start, app: .teams, duration: 18 * 60,
+                id: "mtg_one_on_one", title: "1:1 with Maya", start: start, app: .teams, duration: 18 * 60,
                 participants: [priya, you], slideCount: 0),
-            summary: "Priya wants to hand QA triage to Arjun next sprint and attend the accessibility conference in March.",
+            summary: "Maya wants to hand QA triage to Daniel next sprint and attend the accessibility conference in March.",
             actionItems: [
                 MeetingActionItem(id: "oo-a1", task: "Approve the conference budget", owner: "You"),
-                MeetingActionItem(id: "oo-a2", task: "Raise the QA triage handoff at planning", owner: "Priya", isDone: true),
+                MeetingActionItem(id: "oo-a2", task: "Raise the QA triage handoff at planning", owner: "Maya", isDone: true),
             ],
-            transcript: lines.all, notePath: "Meetings/1-1 with Priya.md")
+            transcript: lines.all, notePath: "Meetings/1-1 with Maya.md")
     }
 
     static func vendorCall(now: Date) -> MeetingDetail {
@@ -208,14 +208,14 @@ public enum SampleMeetings {
     static func sprintPlanning(now: Date) -> MeetingDetail {
         let start = day(now, -12, hour: 9, minute: 30)
         var lines = Lines(prefix: "sp")
-        lines.add("00:10", you, "Let's plan sprint 31. Capacity is a bit lower, Priya is out on Friday.")
+        lines.add("00:10", you, "Let's plan sprint 31. Capacity is a bit lower, Maya is out on Friday.")
         lines.add("03:25", arjun, "Export fixes and the chart labels fit. Search indexing maybe next sprint.")
         lines.add("05:40", priya, "I'll take release notes and QA triage this time.")
         lines.add("38:50", you, "Okay, that's the sprint. Thanks everyone.")
         let slides = [
             CapturedSlide(
-                id: "sp-1", number: 1, shownAt: seconds("00:30"), title: "Sprint 31 capacity", caption: "Capacity 34 points, Priya out Friday.",
-                bullets: ["Capacity: 34 points", "Carry-over: 5 points", "Priya out Friday"]),
+                id: "sp-1", number: 1, shownAt: seconds("00:30"), title: "Sprint 31 capacity", caption: "Capacity 34 points, Maya out Friday.",
+                bullets: ["Capacity: 34 points", "Carry-over: 5 points", "Maya out Friday"]),
         ]
         return MeetingDetail(
             overview: MeetingOverview(
@@ -253,7 +253,7 @@ public enum SampleMeetings {
                 id: "live-2", number: 2, shownAt: 0, title: "Preview row", caption: "The preview row updates as the format changes.",
                 bullets: ["2026-12-15, Invoice 4411, ₹12,400", "2026-12-16, Invoice 4412, ₹8,950"])),
         LiveCue(speaker: priya, text: "Looks clean. Let's ship it with 2.4."),
-        LiveCue(speaker: you, text: "Agreed. Arjun, can you add a test for the date formats?"),
+        LiveCue(speaker: you, text: "Agreed. Daniel, can you add a test for the date formats?"),
         LiveCue(speaker: arjun, text: "Haan, I'll add it before the freeze."),
     ]
     public static let liveParticipants = [priya, arjun, you]

@@ -21,8 +21,8 @@ struct MeetingLibraryTests {
 
     @Test func weeklySyncHasRealisticContent() async throws {
         let meeting = try #require(try await Self.store().meeting(id: SampleMeetings.weeklySyncID))
-        #expect(Set(meeting.overview.participants.map(\.name)) == ["Priya Sharma", "Arjun Mehta", "You"])
-        #expect(meeting.transcript.contains { $0.text.contains("Review ko Thursday pe shift karte hain.") })
+        #expect(Set(meeting.overview.participants.map(\.name)) == ["Maya Chen", "Daniel Okafor", "You"])
+        #expect(meeting.transcript.contains { $0.text.contains("Let's move the review to Thursday.") })
         #expect(meeting.transcript.contains { $0.text.unicodeScalars.contains { (0x0900...0x097F).contains($0.value) } })
         #expect(meeting.overview.slideCount == meeting.slides.count)
         #expect(meeting.transcript.allSatisfy { meeting.participant($0.speakerID) != nil })
@@ -92,15 +92,15 @@ struct MeetingLibraryTests {
         #expect(try await store.meetings(matching: MeetingQuery(text: "weekly")).map(\.title) == ["Weekly sync"])
         #expect(try await store.meetings(matching: MeetingQuery(text: "fischer")).map(\.title) == ["Vendor call: on-prem inference"])
         // Only in the transcript, and in Hinglish.
-        #expect(try await store.meetings(matching: MeetingQuery(text: "shift karte")).map(\.title) == ["Weekly sync"])
+        #expect(try await store.meetings(matching: MeetingQuery(text: "clean run")).map(\.title) == ["Weekly sync"])
         #expect(try await store.meetings(matching: MeetingQuery(text: "no such words")).isEmpty)
     }
 
     @Test func searchIsCaseAndDiacriticInsensitiveAndNeedsEveryWord() {
         let meeting = SampleMeetings.weeklySync(now: Self.now).overview
         #expect(MeetingQuery(text: "WEEKLY Sýnc").matches(meeting))
-        #expect(MeetingQuery(text: "priya arjun").matches(meeting))
-        #expect(!MeetingQuery(text: "priya daniel").matches(meeting))
+        #expect(MeetingQuery(text: "maya daniel").matches(meeting))
+        #expect(!MeetingQuery(text: "maya sofia").matches(meeting))
         #expect(MeetingQuery(text: "   ").matches(meeting))
     }
 
@@ -108,8 +108,8 @@ struct MeetingLibraryTests {
         let store = Self.store()
         let zoom = try await store.meetings(matching: MeetingQuery(app: .zoom))
         #expect(!zoom.isEmpty && zoom.allSatisfy { $0.app == .zoom })
-        let teamsWithArjun = try await store.meetings(matching: MeetingQuery(text: "arjun", app: .teams))
-        #expect(teamsWithArjun.map(\.title) == ["Weekly sync", "1:1 with Priya", "Sprint planning"])  // Priya mentions Arjun in their 1:1.
+        let teamsWithDaniel = try await store.meetings(matching: MeetingQuery(text: "daniel", app: .teams))
+        #expect(teamsWithDaniel.map(\.title) == ["Weekly sync", "1:1 with Maya", "Sprint planning"])  // Maya mentions Daniel in their 1:1.
     }
 
     @Test func sorts() async throws {
@@ -119,7 +119,7 @@ struct MeetingLibraryTests {
         let longest = try await store.meetings(matching: MeetingQuery(sort: .longest))
         #expect(longest.first?.title == "Q1 roadmap review")
         let titles = try await store.meetings(matching: MeetingQuery(sort: .title)).map(\.title)
-        #expect(titles.first == "1:1 with Priya")
+        #expect(titles.first == "1:1 with Maya")
         #expect(titles == titles.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
     }
 

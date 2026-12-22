@@ -25,7 +25,7 @@ struct MainWindowModelTests {
         #expect(model.meetings.first?.title == "Weekly sync")
         #expect(!model.isLibraryEmpty)
 
-        model.query.text = "shift karte"
+        model.query.text = "clean run"
         await Self.eventually { model.meetings.count == 1 }
         #expect(model.meetings.map(\.title) == ["Weekly sync"])
 
@@ -134,7 +134,7 @@ struct MainWindowModelTests {
         #expect(markdown.hasPrefix("# Weekly sync"))
         #expect(markdown.contains("- [x] You: Move the release review to Thursday"))
         #expect(markdown.contains("Slide 2: Export usage"))
-        #expect(markdown.contains("] Priya Sharma: Review ko Thursday pe shift karte hain."))
+        #expect(markdown.contains("] Maya Chen: Let's move the review to Thursday."))
     }
 }
 

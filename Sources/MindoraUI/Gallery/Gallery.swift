@@ -89,25 +89,35 @@ public enum Gallery {
         }
     }
 
-    /// Dictation: listening with the level moving, Hinglish words appearing, then typed.
+    /// Dictation: an English sentence typed into Slack, then shorter ones in Spanish, Hindi and
+    /// Hinglish, each with its language in the badge.
     static func dictation(_ samples: GallerySamples) -> GalleryScene {
         let state = samples.notch(hub: false)
         let hud = DictationHUDModel()
+        let passes: [(language: String, text: String, app: String, perWord: Int)] = [
+            ("English", "Let's move the review to Thursday afternoon, I'll update the invite.", "Slack", 3),
+            ("Spanish", "Movemos la revisión al jueves por la tarde.", "Mail", 2),
+            ("Hindi", "समीक्षा गुरुवार दोपहर को करते हैं।", "Notes", 2),
+            ("Hinglish", "Review Thursday afternoon pe karte hain.", "WhatsApp", 2),
+        ]
         return GalleryScene(name: "notch-dictation", size: deskSize, view: AnyView(GalleryDesk { NotchView(state: state) })) {
             NotchController.expandedSize = NotchController.activitySize
             await pause(0.8)
-            let start = Date()
-            let words = "Review ko Thursday pe shift karte hain, main Priya ko bata dunga".split(separator: " ").map(String.init)
             withAnimation(NotchView.morph) { state.dictation = hud }
-            for step in 0..<44 {
-                let shown = words.prefix(min(words.count, step / 3)).joined(separator: " ")
-                let level = 0.25 + 0.6 * abs(sin(Double(step) * 0.55)) * (step % 7 == 0 ? 0.3 : 1)
-                hud.show(.listening(DictationLive(
-                    kind: .dictate, text: shown, level: level, since: start, language: "Hinglish", hint: "Right ⌥ to stop · Esc to cancel")))
-                await pause(0.12)
+            for (number, pass) in passes.enumerated() {
+                let start = Date()
+                let words = pass.text.split(separator: " ").map(String.init)
+                let steps = words.count * pass.perWord + 4
+                for step in 0..<steps {
+                    let shown = words.prefix(min(words.count, step / pass.perWord)).joined(separator: " ")
+                    let level = 0.25 + 0.6 * abs(sin(Double(step) * 0.55)) * (step % 7 == 0 ? 0.3 : 1)
+                    hud.show(.listening(DictationLive(
+                        kind: .dictate, text: shown, level: level, since: start, language: pass.language, hint: "Right ⌥ to stop · Esc to cancel")))
+                    await pause(0.12)
+                }
+                hud.show(.typed(text: pass.text, app: pass.app))
+                await pause(number == 0 ? 1.8 : 1.1)
             }
-            hud.show(.typed(text: words.joined(separator: " ") + ".", app: "Slack"))
-            await pause(2.2)
             withAnimation(NotchView.morph) { state.dictation = nil }
             await pause(1.2)
         }
@@ -208,7 +218,8 @@ public enum Gallery {
     }
 
     /// The desk's size, around the notch and its open hub.
-    static let deskSize = CGSize(width: 760, height: 340)
+    /// A recording harness may make it larger (the product video uses a 16:9 desk); the notch and hub keep their size.
+    public static var deskSize = CGSize(width: 760, height: 340)
 
     static func pause(_ seconds: Double) async {
         try? await Task.sleep(for: .seconds(seconds))

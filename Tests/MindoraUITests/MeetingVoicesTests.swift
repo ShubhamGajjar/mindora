@@ -10,7 +10,7 @@ import Testing
 @Suite struct MeetingVoicesTests {
     func firstMeeting() async throws -> (MeetingDetailModel, SampleMeetingStore) {
         let store = SampleMeetingStore(clock: { Date(timeIntervalSince1970: 1_800_000_000) })
-        let id = try #require(try await store.meetings(matching: MeetingQuery()).first { $0.participants.contains { $0.id == "priya" } }?.id)
+        let id = try #require(try await store.meetings(matching: MeetingQuery()).first { $0.participants.contains { $0.id == "maya" } }?.id)
         let model = MeetingDetailModel(id: id, store: store)
         await model.load()
         await model.loadVoices()
@@ -19,32 +19,32 @@ import Testing
 
     @Test func voicesAreListedWithTheirLines() async throws {
         let (model, _) = try await firstMeeting()
-        #expect(model.voices.map(\.name).sorted() == ["Arjun Mehta", "Priya Sharma"])
+        #expect(model.voices.map(\.name).sorted() == ["Daniel Okafor", "Maya Chen"])
         #expect(model.voices.allSatisfy { $0.lines > 0 && $0.sourceText == "from the call window" })
         #expect(model.suggestedNames.isEmpty)  // Both invitees already name a voice.
     }
 
     @Test func renamingFollowsEveryLine() async throws {
         let (model, _) = try await firstMeeting()
-        let priya = try #require(model.voices.first { $0.label == "priya" })
-        await model.rename(priya, to: "  Priya S.  ")
-        #expect(model.voices.first { $0.label == "priya" }?.name == "Priya S.")
-        #expect(model.detail?.participant("priya")?.name == "Priya S.")
+        let maya = try #require(model.voices.first { $0.label == "maya" })
+        await model.rename(maya, to: "  Maya C.  ")
+        #expect(model.voices.first { $0.label == "maya" }?.name == "Maya C.")
+        #expect(model.detail?.participant("maya")?.name == "Maya C.")
         // Blank or unchanged: nothing happens.
-        await model.rename(try #require(model.voices.first { $0.label == "priya" }), to: " ")
-        #expect(model.voices.first { $0.label == "priya" }?.name == "Priya S.")
+        await model.rename(try #require(model.voices.first { $0.label == "maya" }), to: " ")
+        #expect(model.voices.first { $0.label == "maya" }?.name == "Maya C.")
         #expect(model.voiceError == nil)
     }
 
     @Test func mergingJoinsTheLines() async throws {
         let (model, _) = try await firstMeeting()
-        let arjun = try #require(model.voices.first { $0.label == "arjun" })
-        let priya = try #require(model.voices.first { $0.label == "priya" })
-        let before = arjun.lines + priya.lines
-        await model.merge(arjun, into: priya)
-        #expect(model.voices.map(\.label) == ["priya"])
+        let daniel = try #require(model.voices.first { $0.label == "daniel" })
+        let maya = try #require(model.voices.first { $0.label == "maya" })
+        let before = daniel.lines + maya.lines
+        await model.merge(daniel, into: maya)
+        #expect(model.voices.map(\.label) == ["maya"])
         #expect(model.voices.first?.lines == before)
-        #expect(model.detail?.transcript.allSatisfy { $0.speakerID != "arjun" } == true)
+        #expect(model.detail?.transcript.allSatisfy { $0.speakerID != "daniel" } == true)
     }
 
     @Test func exportTexts() async throws {
@@ -55,7 +55,7 @@ import Testing
         if !detail.actionItems.isEmpty { #expect(summary.contains("Action items\n- [")) }
         let transcript = MeetingExport.transcript(detail)
         #expect(transcript.hasPrefix("[00:"))
-        #expect(transcript.contains("Priya Sharma: "))
+        #expect(transcript.contains("Maya Chen: "))
         #expect(MeetingExport.link(detail) == "mindora://meeting/\(detail.id)")
         #expect(MeetingLink(URL(string: MeetingExport.link(detail))!)?.meetingID == detail.id)
     }

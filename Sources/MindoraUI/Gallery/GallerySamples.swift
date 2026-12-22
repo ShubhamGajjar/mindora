@@ -70,7 +70,7 @@ final class GallerySamples {
 
     static func recordingActivity(since: Date) -> Activity {
         Activity(
-            id: "meeting", kind: .recording, title: "Design review", detail: "Priya: Can we lock the Q1 roadmap today?", started: since,
+            id: "meeting", kind: .recording, title: "Design review", detail: "Maya: Can we lock the Q1 roadmap today?", started: since,
             symbol: "record.circle.fill",
             actions: [ActivityAction(id: "pause", title: "Pause"), ActivityAction(id: "stop", title: "Stop", isPrimary: true)], badge: "Teams")
     }
@@ -80,10 +80,10 @@ final class GallerySamples {
         actions: [ActivityAction(id: "dismiss", title: "Not now"), ActivityAction(id: "record", title: "Record", isPrimary: true)], badge: "Teams")
 
     static let transcript: [TranscriptSegment] = [
-        TranscriptSegment(speaker: .them, start: 742, end: 746, text: "Can we lock the Q1 roadmap today?", name: "Priya Sharma"),
+        TranscriptSegment(speaker: .them, start: 742, end: 746, text: "Can we lock the Q1 roadmap today?", name: "Maya Chen"),
         TranscriptSegment(speaker: .me, start: 747, end: 751, text: "Yes, if design signs off on the onboarding flow."),
-        TranscriptSegment(speaker: .them, start: 752, end: 757, text: "Review ko Thursday pe shift karte hain, theek hai?", name: "Raj Mehta"),
-        TranscriptSegment(speaker: .me, start: 758, end: 760, text: "Theek hai, Thursday afternoon."),
+        TranscriptSegment(speaker: .them, start: 752, end: 757, text: "Can we move the review to Thursday?", name: "Daniel Okafor"),
+        TranscriptSegment(speaker: .me, start: 758, end: 760, text: "Sure, Thursday afternoon works."),
     ]
 
     // MARK: Autocomplete
@@ -154,10 +154,10 @@ struct SampleCalendar: CalendarProvider {
         return [
             CalendarEvent(
                 id: "e1", title: "Design review", start: base.addingTimeInterval(25 * 60), end: base.addingTimeInterval(85 * 60),
-                attendees: ["Priya Sharma", "Raj Mehta"], link: "https://teams.microsoft.com/l/meetup-join/sample"),
+                attendees: ["Maya Chen", "Daniel Okafor"], link: "https://teams.microsoft.com/l/meetup-join/sample"),
             CalendarEvent(
                 id: "e2", title: "1:1 meeting", start: base.addingTimeInterval(150 * 60), end: base.addingTimeInterval(180 * 60),
-                attendees: ["Priya Sharma"], link: "https://zoom.us/j/000000"),
+                attendees: ["Sofia Ramirez"], link: "https://zoom.us/j/000000"),
             CalendarEvent(id: "e3", title: "Gym", start: base.addingTimeInterval(300 * 60), end: base.addingTimeInterval(360 * 60)),
         ].filter { $0.end > start && $0.start < end }
     }
