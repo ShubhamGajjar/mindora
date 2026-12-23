@@ -13,7 +13,7 @@ extension AppServices {
     /// the panels, Carbon shortcuts, the dictation inserter, `NSSpellChecker` (the typo guard and
     /// spelling fixes, swapped in by `WordReplacer`), the engine helper's completions and the
     /// store's statistics.
-    static func makeAutocomplete(config: ConfigStore, store: Store, engine: EngineClient, models: ModelRouter) -> AutocompleteController {
+    static func makeAutocomplete(config: ConfigStore, store: Store, engine: EngineClient, models: ModelRouter, notch: any NotchSuggesting) -> AutocompleteController {
         let folder = CompletionModelDownloader.defaultFolder
         // The selection toolbar's rewrites (M3.12): dictation's command mode on the selection,
         // through the router's local models only.
@@ -28,7 +28,7 @@ extension AppServices {
             selection: { display, send in AnyView(SelectionToolbar(display: display, send: send)) },
             // Accept all is a commit point (B14): a haptic on that frame; a word at a time isn't.
             onAccept: { all in if all { Feedback.commit(.decided) } },
-            done: { AnyView(SuggestionDonePill()) })
+            done: { AnyView(SuggestionDonePill()) }, notch: notch)
         var parts = AutocompleteControllerParts(
             reader: AccessibilityContextReader(), keystrokes: { KeystrokeTap() }, keys: SuggestionKeyTap(), presenter: presenter,
             shortcuts: CarbonShortcuts(), engine: CompletionClient(engine: engine), inserter: TextInserter(), spelling: SpellChecker(),

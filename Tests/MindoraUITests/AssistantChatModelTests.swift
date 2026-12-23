@@ -197,7 +197,10 @@ import Testing
             AssistantChatSummary(id: "today", title: "t", updatedAt: now.addingTimeInterval(-60), turns: 1),
             AssistantChatSummary(id: "yesterday", title: "y", updatedAt: now.addingTimeInterval(-day), turns: 1),
         ]
-        let groups = ChatHistoryList.groups(chats, now: now)
+        // In UTC, where `now` is mid-morning: in Pacific time it's midnight exactly, and a minute ago was yesterday.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let groups = ChatHistoryList.groups(chats, now: now, calendar: calendar)
         #expect(groups.map(\.title) == ["Today", "Yesterday", "Older"])
         #expect(groups.first?.chats.map(\.id) == ["today"])
     }

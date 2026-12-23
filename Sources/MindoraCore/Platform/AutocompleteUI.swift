@@ -190,6 +190,21 @@ public protocol SuggestionPresenting: Sendable {
     func accepted(all: Bool) async
 }
 
+/// Shows suggestions in the notch (M3.14).
+@MainActor
+public protocol NotchSuggesting: AnyObject, Sendable {
+    /// Every suggestion is offered to the notch first; otherwise only one that can't go inline.
+    var always: Bool { get }
+    /// Shows it and returns true, or false when it must be drawn in the app (there's no notch here,
+    /// or it's busy).
+    func take(_ display: SuggestionDisplay) -> Bool
+    /// Nothing to suggest: the text goes at once, the strip after a moment (`now`: at once too).
+    func clear(now: Bool)
+    func accepted(all: Bool)
+    /// A suggestion the notch was showing and can't any more, to draw at the cursor instead.
+    var onLost: ((SuggestionDisplay) -> Void)? { get set }
+}
+
 extension SuggestionPresenting {
     public func showSelection(_ display: SelectionToolbarDisplay?) async {}
     public func accepted(all: Bool) async {}

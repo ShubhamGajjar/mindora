@@ -134,6 +134,7 @@ struct AutocompleteGeneralPane: View {
         Form {
             Section {
                 Toggle("Suggest as you type", isOn: binding(\.enabled))
+                SuggestionPlaceRow(config: settings.config)
                 stateRow
                 if accessibility != .granted {
                     Button("Allow Accessibility…") { Task { accessibility = await settings.permissions.request(.accessibility) } }
@@ -147,7 +148,7 @@ struct AutocompleteGeneralPane: View {
             } header: {
                 Text("Autocomplete")
             } footer: {
-                Text("Grey suggestions appear at the cursor as you type. Tab takes the next word, \(settings.keyAboveTabSymbol) takes the rest, Esc pauses. When this is off, only apps you turn on get suggestions. What you type stays on this Mac.")
+                Text("Suggestions appear as you type. Tab takes the next word, \(settings.keyAboveTabSymbol) takes the rest, Esc pauses. When this is off, only apps you turn on get suggestions. What you type stays on this Mac.")
                     .foregroundStyle(.secondary)
             }
 

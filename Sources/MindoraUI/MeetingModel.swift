@@ -248,7 +248,7 @@ public final class MeetingModel {
                 phase = phaseBeforeStop
                 isPaused = wasPaused  // Still recording, and still paused if it was.
                 // Said where you pressed Stop (Q2): otherwise the notch just kept recording, silently.
-                shell?.notify(ShellNotice(title: "Couldn't stop", detail: "Still recording"))
+                shell?.notify(ShellNotice(title: "Couldn't stop", detail: "Still recording", symbol: "exclamationmark.triangle.fill", isWarning: true))
                 return
             }
             live?.cancel()

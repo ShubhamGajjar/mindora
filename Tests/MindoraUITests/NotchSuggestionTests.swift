@@ -1,0 +1,130 @@
+import Foundation
+import MindoraCore
+import Testing
+@testable import MindoraUI
+
+@MainActor
+@Suite("Suggestions in the notch")
+struct NotchSuggestionTests {
+    static func display(_ text: String, choices: [String] = []) -> SuggestionDisplay {
+        SuggestionDisplay(text: text, caret: nil, fieldFrame: nil, placement: .mirror, lead: "I'll send the", choices: choices)
+    }
+
+    static func model(canShow: Bool = true) -> NotchSuggestionModel {
+        let model = NotchSuggestionModel()
+        model.canShow = { canShow }
+        return model
+    }
+
+    /// Waits for the strip to close, long enough for a busy full run (its main actor is shared).
+    static func closed(_ model: NotchSuggestionModel, meanwhile: () -> Void = {}) async {
+        let end = ContinuousClock.now + .seconds(20)
+        while model.isVisible, ContinuousClock.now < end {
+            meanwhile()
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    @Test func takesOneOnlyWhenTheNotchIsFree() {
+        let model = Self.model()
+        #expect(model.take(Self.display(" deck")) && model.isVisible)
+        #expect(!Self.model(canShow: false).take(Self.display(" deck")))
+        #expect(!NotchSuggestionModel().take(Self.display(" deck")), "no notch controller yet")
+        #expect(!Self.model().take(Self.display("", choices: ["push"])), "a list alone stays by the text")
+    }
+
+    @Test func aBusyNotchHandsTheSuggestionBack() {
+        let model = NotchSuggestionModel()
+        var free = true
+        model.canShow = { free }
+        var lost: [String] = []
+        model.onLost = { lost.append($0.text) }
+        #expect(model.take(Self.display(" deck")))
+        model.recheck()
+        #expect(lost.isEmpty && model.isVisible)
+        free = false
+        model.recheck()
+        #expect(lost == [" deck"] && !model.isVisible)
+        model.recheck()
+        #expect(lost.count == 1)
+    }
+
+    @Test func anEmptyHoldNeverOpensTheStrip() async {
+        let model = Self.model()
+        #expect(model.take(Self.display("")) && !model.isVisible)
+        #expect(model.take(Self.display(" deck")))
+        #expect(model.take(Self.display("")) && model.isVisible)
+        model.accepted(all: true)
+        model.clear(now: false)
+        #expect(model.display == nil && model.isVisible && model.done, "the text goes at once, the strip lingers")
+        await Self.closed(model)
+        #expect(!model.isVisible && !model.done)
+    }
+
+    @Test func comesAfterDictationPromptsAndTheHub() {
+        let state = NotchState()
+        let model = Self.model()
+        _ = model.take(Self.display(" deck"))
+        state.suggestion = model
+        state.notice = ShellNotice(title: "Volume", detail: "")
+        #expect(state.scene == .suggestion(lines: 1) && state.takesSuggestion)
+        #expect(!state.scene.isInteractive)
+        state.stack.set(NotchSceneTests.prompt("call.a"))
+        #expect(state.scene.kind == 3 && !state.takesSuggestion)
+        state.stack = ActivityStack()
+        state.dictation = DictationHUDModel.preview(.finishing(DictationLive(kind: .dictate, text: "hi", level: 0, since: .now, language: "English", hint: "")))
+        #expect(state.scene == .dictation && !state.takesSuggestion)
+    }
+
+    @Test func theStripClosesEvenWhileInlineSuggestionsKeepClearingIt() async {
+        let model = Self.model()
+        _ = model.take(Self.display(" deck"))
+        await Self.closed(model) { model.clear(now: false) }
+        #expect(!model.isVisible)
+    }
+
+    @Test func warningsAreSeenAndAnEmptyStripGivesWay() {
+        let state = NotchState()
+        let model = Self.model()
+        _ = model.take(Self.display(" deck"))
+        state.suggestion = model
+        state.notice = ShellNotice(title: "Couldn't stop", detail: "Still recording", isWarning: true)
+        #expect(state.scene.kind == 2 && !state.takesSuggestion)
+        state.notice = ShellNotice(title: "Volume", detail: "")
+        #expect(state.scene.kind == 7)
+        _ = model.take(Self.display(""))
+        #expect(state.scene.kind == 2)
+        state.notice = nil
+        #expect(state.scene.kind == 7)
+    }
+
+    @Test func theLongestSuggestionShowsWhole() {
+        let model = Self.model()
+        let text = " " + String(repeating: "Wednesday meeting ", count: 8).prefix(139)
+        _ = model.take(Self.display(text))
+        #expect(model.suggestion == text && model.lines >= 3)
+        let height = NotchScene.suggestion(lines: model.lines).size(notchWidth: 185, notchHeight: 32).height
+        #expect(height <= NotchController.panelSize.height)
+    }
+
+    @Test func aLongSuggestionTakesTwoLines() {
+        let model = Self.model()
+        _ = model.take(Self.display(" revised deck by Friday, along with the numbers from last week's review"))
+        #expect(model.lines == 2)
+        _ = model.take(Self.display(" deck"))
+        #expect(model.lines == 1)
+    }
+
+    @Test func theOrderStartsWithTheChoiceAndEndsWithThePill() {
+        #expect(SuggestionPlaceRow.steps(.cursor) == [.inline, .notch, .pill])
+        #expect(SuggestionPlaceRow.steps(.notch) == [.notch, .inline, .pill])
+    }
+
+    @Test func theSettingDefaultsToTheNotchAndRoundTrips() throws {
+        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data("{}".utf8)).autocomplete.place == .notch)
+        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data(#"{"autocomplete":{"place":"moon"}}"#.utf8)).autocomplete.place == .notch)
+        var config = MindoraConfig()
+        config.autocomplete.place = .cursor
+        #expect(try JSONDecoder().decode(MindoraConfig.self, from: JSONEncoder().encode(config)).autocomplete.place == .cursor)
+    }
+}

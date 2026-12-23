@@ -167,7 +167,11 @@ final class AppServices {
             diarize: { folder, speakers in try await SpeakerDiarizer.shared.diarize(folder: folder, speakers: speakers) },
             mixAudio: { folder, output in try await AudioMixer.mixInBackground(folder: folder, to: output) },
             speechBusy: { [dictation] in await Self.isDictating(dictation) })
-        autocomplete = Self.makeAutocomplete(config: config, store: store, engine: engine, models: models)
+        // Suggestions show in the notch, or at the cursor (M3.14).
+        let suggestions = NotchSuggestionModel()
+        suggestions.follow(config)
+        notch.suggestion = suggestions
+        autocomplete = Self.makeAutocomplete(config: config, store: store, engine: engine, models: models, notch: suggestions)
         // The Mac tools (M4.2): files, convert, apps and system, clipboard, screen, camera.
         let macTools = MacTools(
             files: MacFileServices(), convert: MacConverter(), system: MacSystemServices(), paths: AgentService.paths(config: config))

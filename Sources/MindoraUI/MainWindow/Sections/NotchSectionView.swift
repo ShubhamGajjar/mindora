@@ -37,7 +37,11 @@ struct NotchSectionView: View {
                 }
                 lookSection
                 behaviourSection
-                if !pillMode { shelfSection }
+                if !pillMode {
+                    // Autocomplete's own setting, here too since it's about the notch (2026-12-23).
+                    Section("Autocomplete") { SuggestionPlaceRow(config: services.config) }
+                    shelfSection
+                }
                 // The hub's settings live on the Notch page only (the user's choice, 2026-12-21); they
                 // still apply to the hub that opens from the pill.
                 featuresSection

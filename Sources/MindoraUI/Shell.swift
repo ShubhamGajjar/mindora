@@ -451,6 +451,25 @@ public final class NotchController {
             refresh()
         }
     }
+    /// Autocomplete's suggestion (M3.14), on the screen you're typing on.
+    public var suggestion: NotchSuggestionModel? {
+        didSet {
+            suggestion?.canShow = { [weak self] in self?.takesSuggestion ?? false }
+            suggestion?.onVisibilityChange = { [weak self] in self?.refresh() }
+            refresh()
+        }
+    }
+
+    /// A notch on the screen with the key window, with nothing in it that comes before a
+    /// suggestion: dictation, a prompt's buttons, or the hub open under the pointer.
+    private var takesSuggestion: Bool {
+        guard model.placement == .notch, dictation?.isVisible != true, let index = currentActiveIndex else { return false }
+        if suggestion?.isVisible == true, index != lastActiveIndex { refresh() }
+        let names = screens.map(\.screen.localizedName)
+        guard model.screens(for: .notch).pick(screens: names, active: index).contains(index) else { return false }
+        return screens[index].state.takesSuggestion
+    }
+
     private var screens: [Screen] = []
     private var hoverTimer: Timer?
     /// Mouse monitors that drive hovering while any notch is on screen (Q1).
@@ -582,12 +601,14 @@ public final class NotchController {
                 collapse(item)
                 item.state.hub = nil
                 item.state.dictation = nil
+                item.state.suggestion = nil
                 hide(item)
                 continue
             }
             item.state.stack = model.stack
             item.state.pill = model.placement == .pill
             item.state.dictation = dictating && index == dictationIndex ? dictation : nil
+            item.state.suggestion = suggestion?.isVisible == true && model.placement == .notch && index == activeIndex ? suggestion : nil
             item.state.notice = model.notice
             item.state.captions = model.captions
             item.state.reduceTransparency = model.reduceTransparency
@@ -599,7 +620,7 @@ public final class NotchController {
             let hubHere = hub != nil && model.placement == .notch
             item.state.hub = hubHere ? hub : nil
             item.state.pillHub = model.placement == .pill ? hub : nil
-            var show = hasActivity || (hubHere && item.isReal) || item.state.dictation != nil || (model.notice != nil && model.placement != .off)
+            var show = hasActivity || (hubHere && item.isReal) || item.state.dictation != nil || item.state.suggestion != nil || (model.notice != nil && model.placement != .off)
             // The Live Activity beside the clock says it instead (N2); dictation's strip still shows.
             if model.placement == .pill, pillReplaced, item.state.dictation == nil { show = false }
             anyShown = anyShown || (show && model.placement == .notch)
@@ -690,6 +711,8 @@ public final class NotchController {
         // Now playing is read only while a hub notch is on screen.
         // The pill's hub counts too (review fix: in pill placement the hub stopped polling).
         hub?.setShown(screens.contains { ($0.state.hub != nil || $0.state.pillHub != nil) && $0.panel.isVisible })
+        // Something that comes first may have arrived: the suggestion goes back to the cursor.
+        suggestion?.recheck()
     }
 
     /// The index of the screen with the key window.
@@ -699,7 +722,7 @@ public final class NotchController {
 
     /// Redraws when you've moved to another screen and a choice follows the active one.
     private func followActiveScreen() {
-        guard model.screens(for: model.placement) == .active || dictation?.isVisible == true else { return }
+        guard model.screens(for: model.placement) == .active || dictation?.isVisible == true || suggestion?.isVisible == true else { return }
         if currentActiveIndex != lastActiveIndex { refresh() }
     }
 
@@ -891,6 +914,7 @@ public final class NotchController {
                 }
                 item.state.hoverSince = nil
                 withAnimation(NotchView.morph) { item.state.expanded = true }
+                suggestion?.recheck()
                 item.panel.ignoresMouseEvents = false
                 item.state.hub?.opened()
                 // Opened by dragging something onto it (the button is still held): the shelf is
@@ -990,6 +1014,7 @@ public final class NotchController {
         hubPinned = true
         stopHovering()
         withAnimation(NotchView.morph) { item.state.expanded = true }
+        suggestion?.recheck()
         item.panel.ignoresMouseEvents = false
         item.state.hub?.opened()
         if let tab { item.state.hub?.tab = tab }
@@ -1146,6 +1171,8 @@ final class NotchState {
     var hub: HubModel?
     /// Set while dictating on this screen: the strip replaces everything else.
     var dictation: DictationHUDModel?
+    /// Set while autocomplete suggests on this screen (M3.14).
+    var suggestion: NotchSuggestionModel?
     /// A quick notice in the ears.
     var notice: ShellNotice?
     /// Live captions under the notch while recording.
@@ -1175,6 +1202,8 @@ enum NotchScene: Equatable {
     case prompt(Activity)
     case recording
     case dictation
+    /// Autocomplete's suggestion, on as many lines as it needs.
+    case suggestion(lines: Int)
     case hub
 
     /// The panel's size for it: the ears are as wide as the notch plus an ear on each side.
@@ -1185,6 +1214,7 @@ enum NotchScene: Equatable {
         case .prompt: (470, notchHeight + 56)
         case .recording: (460, notchHeight + 48)
         case .dictation: (DictationNotchView.size.width, DictationNotchView.size.height)
+        case .suggestion(let lines): (SuggestionNotchView.width, notchHeight + 44 + Double(lines - 1) * SuggestionNotchView.lineHeight)
         case .hub: (NotchController.expandedSize.width, NotchController.expandedSize.height)
         }
     }
@@ -1194,7 +1224,7 @@ enum NotchScene: Equatable {
         switch self {
         case .empty: 8
         case .ears, .notice: 12
-        case .prompt, .recording, .dictation: 22
+        case .prompt, .recording, .dictation, .suggestion: 22
         case .hub: 24
         }
     }
@@ -1209,6 +1239,7 @@ enum NotchScene: Equatable {
         case .recording: 4
         case .dictation: 5
         case .hub: 6
+        case .suggestion: 7
         }
     }
 
@@ -1235,19 +1266,29 @@ extension NotchState {
         // waiting on (M5.1 review fix: the strip is click-through, so the prompt couldn't be
         // answered and the run timed out).
         if let dictation, !dictation.showsAssistant { return .dictation }
-        // A call prompt never covers a recording that's already running.
-        let recording = stack.activities.contains { $0.id == "meeting" && $0.kind == .recording }
-        if let prompt = stack.activities.first(where: {
-            !$0.actions.isEmpty && $0.kind == .approval && !(recording && $0.id.hasPrefix("call."))
-        }) { return .prompt(prompt) }
+        if let prompt { return .prompt(prompt) }
         if dictation != nil { return .dictation }
         if expanded, hub != nil { return .hub }
+        // A warning is always seen; the suggestion goes back to the app meanwhile. Otherwise a
+        // suggestion comes over a notice: Tab is armed for it. An empty strip gives way (review fix).
+        if let notice, notice.isWarning { return .notice(notice) }
+        if let suggestion, suggestion.hasContent { return .suggestion(lines: suggestion.lines) }
         if let notice { return .notice(notice) }
+        if let suggestion { return .suggestion(lines: suggestion.lines) }
         if captions, hub != nil, stack.activities.contains(where: { $0.id == "meeting" && $0.kind == .recording }) { return .recording }
         // Music never opens the ears: what's playing is in the hub (the user's ask, 2026-12-20).
         if !stack.isEmpty { return .ears }
         return .empty
     }
+
+    /// The prompt waiting for an answer. A call prompt never covers a recording that's already running.
+    private var prompt: Activity? {
+        let recording = stack.activities.contains { $0.id == "meeting" && $0.kind == .recording }
+        return stack.activities.first { !$0.actions.isEmpty && $0.kind == .approval && !(recording && $0.id.hasPrefix("call.")) }
+    }
+
+    /// Nothing here comes before a suggestion (the same order as `liveScene`).
+    var takesSuggestion: Bool { dictation == nil && prompt == nil && notice?.isWarning != true && !(expanded && hub != nil) }
 }
 
 /// The notch: black, hanging from the top. Its ears either side of the camera carry the Mindora
@@ -1315,6 +1356,15 @@ struct NotchView: View {
         case .dictation:
             if let dictation = state.dictation {
                 DictationNotchView(hud: dictation, notchWidth: state.notchWidth, notchHeight: state.notchHeight, drawsBackground: false)
+            }
+        case .suggestion:
+            if let suggestion = state.suggestion {
+                VStack(spacing: 0) {
+                    // A recording keeps its dot and timer.
+                    ears(left: { mark(suggestion.done ? .success : earMark) }, right: { StatusEar(state: state) })
+                    SuggestionNotchView(model: suggestion).padding(.top, 9)
+                    Spacer(minLength: 0)
+                }
             }
         case .hub:
             if let hub = state.hub {

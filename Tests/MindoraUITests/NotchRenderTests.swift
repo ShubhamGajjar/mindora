@@ -30,11 +30,15 @@ import Testing
             NotchView(state: state).frame(width: 640, height: 240)
         }
         .frame(width: 640, height: 240)
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
-        guard let image = renderer.nsImage, let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff),
-            let png = bitmap.representation(using: .png, properties: [:])
-        else { throw MCPToolError("render failed") }
+        // Through a hosting view, never shown: ImageRenderer leaves out the notch's blur and all on it.
+        let host = NSHostingView(rootView: view)
+        host.frame = NSRect(x: 0, y: 0, width: 640, height: 240)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: true)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw MCPToolError("render failed") }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw MCPToolError("render failed") }
         try png.write(to: folder.appending(path: "\(name).png"))
     }
 
@@ -52,6 +56,24 @@ import Testing
         let hud = DictationHUDModel.preview(.listening(DictationLive(
             kind: .dictate, text: "Review", level: 0.5, since: .now, language: "Hinglish", hint: "Right ⌥ to stop · Esc to cancel")))
         try render("3-dictation", state { $0.dictation = hud })
+        // Autocomplete's suggestions (M3.14).
+        for (name, display) in [
+            ("suggestion", GallerySamples.suggestionDisplay), ("suggestion-spelling", GallerySamples.spellingDisplay),
+            ("suggestion-long", SuggestionDisplay(
+                text: " revised deck by Friday, along with the numbers from last week's review and a short summary of what the design team asked us to change", caret: nil, fieldFrame: nil, placement: .mirror)),
+        ] {
+            let model = NotchSuggestionModel()
+            model.canShow = { true }
+            #expect(model.take(display))
+            try render(name, state { state in
+                state.suggestion = model
+                if name == "suggestion-long" {
+                    state.stack.set(Activity(
+                        id: "meeting", kind: .recording, title: "Recording", started: Date().addingTimeInterval(-1458), symbol: "record.circle.fill",
+                        badge: "Teams"))
+                }
+            })
+        }
         // 6 · Quick notice.
         try render("6-notice", state { $0.notice = ShellNotice(title: "Slide 3", detail: "Captured") })
         // Ears while recording (captions off).
@@ -63,5 +85,22 @@ import Testing
             state.stack = stack
             state.captions = false
         })
+    }
+
+    /// Autocomplete's place row (M3.14), in each choice.
+    @Test func rendersThePlaceRow() async throws {
+        guard let folder = Self.folder else { return }
+        for place in MindoraConfig.Autocomplete.Place.allCases {
+            let store = try ConfigStore(url: folder.appending(path: "place-\(UUID().uuidString).json"))
+            try await store.update { $0.autocomplete.place = place }
+            let host = NSHostingView(rootView: Form { Section("Autocomplete") { SuggestionPlaceRow(config: store) } }.formStyle(.grouped).frame(width: 640, height: 210))
+            host.frame = NSRect(x: 0, y: 0, width: 640, height: 210)
+            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: true)
+            window.contentView = host
+            try await Task.sleep(for: .milliseconds(400))
+            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "place-\(place.rawValue).png"))
+        }
     }
 }

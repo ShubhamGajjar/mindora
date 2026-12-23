@@ -30,10 +30,14 @@ public final class SuggestionOverlay: SuggestionPresenting {
     /// Told of each accept (B14): the app taps a haptic for Accept all.
     private let onAccept: (@MainActor @Sendable (Bool) -> Void)?
     private let done: DoneView?
+    /// The notch (M3.14): offered each suggestion first, or only those that can't go inline.
+    private let notch: (any NotchSuggesting)?
 
     public init(
-        card: CardView? = nil, selection: SelectionView? = nil, onAccept: (@MainActor @Sendable (Bool) -> Void)? = nil, done: DoneView? = nil
+        card: CardView? = nil, selection: SelectionView? = nil, onAccept: (@MainActor @Sendable (Bool) -> Void)? = nil, done: DoneView? = nil,
+        notch: (any NotchSuggesting)? = nil
     ) {
+        self.notch = notch
         self.card = card
         self.selection = selection
         self.onAccept = onAccept
@@ -46,17 +50,36 @@ public final class SuggestionOverlay: SuggestionPresenting {
         let panels = SuggestionPanels.shared
         if let card, panels.cardView == nil { panels.cardView = card }
         if let selection, panels.selectionView == nil { panels.selectionView = selection }
+        if let notch, panels.notch == nil {
+            panels.notch = notch
+            notch.onLost = { SuggestionPanels.shared.show($0) }
+        }
     }
 
     public func show(_ display: SuggestionDisplay) async {
         await MainActor.run {
             designs()
-            SuggestionPanels.shared.show(display)
+            let panels = SuggestionPanels.shared
+            guard let notch, notch.always, notch.take(display) else { return panels.show(display) }
+            panels.hideSuggestion()
+            // Still the fix on screen, for the field button's "Learn spelling" (review fix).
+            panels.spelling = display.spelling
+            // Labs' other suggestions are a list by the text, wherever the main one shows.
+            if !display.choices.isEmpty {
+                var list = display
+                list.text = ""
+                list.spelling = nil
+                panels.show(list)
+                panels.spelling = display.spelling
+            }
         }
     }
 
     public func hide() async {
-        await MainActor.run { SuggestionPanels.shared.hideSuggestion() }
+        await MainActor.run {
+            notch?.clear(now: false)
+            SuggestionPanels.shared.hideSuggestion()
+        }
     }
 
     public func showAccessory(_ accessory: AccessoryDisplay?) async {
@@ -72,8 +95,9 @@ public final class SuggestionOverlay: SuggestionPresenting {
 
     public func accepted(all: Bool) async {
         let onAccept = onAccept, done = done
-        guard onAccept != nil || (all && done != nil) else { return }
+        guard onAccept != nil || notch != nil || (all && done != nil) else { return }
         await MainActor.run {
+            notch?.accepted(all: all)
             onAccept?(all)
             // Where the suggestion was a pill, it plays done before it fades; inline ghost text has
             // no pill, so nothing shows.
@@ -185,6 +209,7 @@ final class SuggestionPanels {
     var send: (@Sendable (PresenterEvent) -> Void)?
     var cardView: SuggestionOverlay.CardView?
     var selectionView: SuggestionOverlay.SelectionView?
+    var notch: (any NotchSuggesting)?
     /// The selection toolbar's panel and view (M3.12): takes clicks, never focus.
     private var selectionPanel: NSPanel?
     private var selectionHost: FittingHost?
@@ -199,7 +224,7 @@ final class SuggestionPanels {
     private let cardHint = NSTextField(labelWithString: "")
     private let learnButton = NSButton(title: "Learn spelling", target: nil, action: nil)
     /// The spelling fix on screen, for "Learn spelling" (M3.3b).
-    private var spelling: SpellingDisplay?
+    var spelling: SpellingDisplay?
     private var accessoryPanel: NSPanel?
     private var accessory: AccessoryDisplay?
     private var activation: (any NSObjectProtocol)?
@@ -214,6 +239,7 @@ final class SuggestionPanels {
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { _ in
             MainActor.assumeIsolated {
+                SuggestionPanels.shared.notch?.clear(now: true)
                 SuggestionPanels.shared.hideSuggestion()
                 SuggestionPanels.shared.showAccessory(nil)
                 SuggestionPanels.shared.showSelection(nil)
@@ -320,6 +346,7 @@ final class SuggestionPanels {
         let textWidth = Double(ghostText.size().width)
         let startX = (display.caret?.maxX ?? 0) + 1 + typedWidth
         if SuggestionLayout.fitsInline(display, ghostStartX: startX, textWidth: textWidth), let caret = display.caret {
+            notch?.clear(now: false)
             card?.orderOut(nil)
             hideDesigned()
             showGhost(ghostText, font: font, x: startX, caret: caret, width: textWidth)
@@ -329,12 +356,20 @@ final class SuggestionPanels {
         {
             // Too long for the line, with a trusted caret: inline, cut at the last whole word that
             // fits, rather than a card. Tab still takes the next word; the rest shows as it fits.
+            notch?.clear(now: false)
             card?.orderOut(nil)
             hideDesigned()
             let text = NSAttributedString(string: fitted, attributes: [.font: font, .foregroundColor: Self.ghostColor])
             showGhost(text, font: font, x: startX, caret: caret, width: Double(text.size().width))
         } else {
             ghost?.orderOut(nil)
+            // The notch before a pill over the app (the user's ask, 2026-12-23).
+            if notch?.take(display) == true {
+                card?.orderOut(nil)
+                hideDesigned()
+                OverlayZones.set(.card, nil)
+                return
+            }
             showCard(display)
         }
     }
