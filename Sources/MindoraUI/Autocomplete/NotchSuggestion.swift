@@ -19,8 +19,8 @@ public final class NotchSuggestionModel: NotchSuggesting {
     /// The setting for the place in use, the notch's or the pill's, is Always; else it's only the
     /// fallback for inline.
     public var always: Bool { (isPill?() == true ? pillPlace : place) == .notch }
-    @ObservationIgnored var place = MindoraConfig.Autocomplete.Place.notch
-    @ObservationIgnored var pillPlace = MindoraConfig.Autocomplete.Place.notch
+    @ObservationIgnored var place = MindoraConfig.Autocomplete.Place.cursor
+    @ObservationIgnored var pillPlace = MindoraConfig.Autocomplete.Place.cursor
     @ObservationIgnored var isPill: (() -> Bool)?
     /// Whether the notch can show it now (`NotchController`): none here, or busy with something
     /// that comes first.

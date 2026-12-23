@@ -7,7 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, 
 ## [Unreleased]
 
 ### Added
-- Autocomplete's suggestions show in the notch, so nothing covers your apps. The pill grows around the camera for each one, with the text on the line below it. Notch › Autocomplete › Show suggestions, chosen for the notch and the pill separately: Always at Notch or Pill (the default), or At Cursor for grey text inline, with the notch or pill where an app doesn't support inline.
+- Autocomplete's suggestions can show in the notch or the pill, instead of floating over your apps. The pill grows around the camera for each one, with the text on the line below it. Notch › Autocomplete › Show suggestions, chosen for the notch and the pill separately: At Cursor (the default) for grey text inline, with the notch or pill where an app doesn't support inline, or Always at Notch or Pill.
 - Notch › Shelf › Dragging a file out: Move (the default) or Copy. With Move, a file dropped in a Finder folder moves there and leaves the Shelf; with Copy the original never moves. Apps and browsers get a copy either way.
 
 ### Fixed

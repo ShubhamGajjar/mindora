@@ -126,7 +126,8 @@ struct NotchSuggestionTests {
         let model = Self.model()
         var pill = false
         model.isPill = { pill }
-        model.pillPlace = .cursor
+        #expect(!model.always)
+        model.place = .notch
         #expect(model.always)
         pill = true
         #expect(!model.always)
@@ -169,12 +170,13 @@ struct NotchSuggestionTests {
         }
     }
 
-    @Test func theSettingDefaultsToTheNotchAndRoundTrips() throws {
-        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data("{}".utf8)).autocomplete.place == .notch)
-        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data(#"{"autocomplete":{"place":"moon"}}"#.utf8)).autocomplete.place == .notch)
+    @Test func theSettingDefaultsToTheCursorAndRoundTrips() throws {
+        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data("{}".utf8)).autocomplete.place == .cursor)
+        #expect(MindoraConfig().autocomplete.pillPlace == .cursor)
+        #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data(#"{"autocomplete":{"place":"moon"}}"#.utf8)).autocomplete.place == .cursor)
         var config = MindoraConfig()
-        config.autocomplete.pillPlace = .cursor
+        config.autocomplete.pillPlace = .notch
         let again = try JSONDecoder().decode(MindoraConfig.self, from: JSONEncoder().encode(config)).autocomplete
-        #expect(again.place == .notch && again.pillPlace == .cursor)
+        #expect(again.place == .cursor && again.pillPlace == .notch)
     }
 }

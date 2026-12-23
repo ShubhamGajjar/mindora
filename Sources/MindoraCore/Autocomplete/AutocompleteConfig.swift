@@ -56,11 +56,11 @@ extension MindoraConfig {
         public var labs = Labs()
         /// The toolbar under selected text (M3.12): synonyms, Rewrite, Casual, Formal, Shorter, Fix.
         public var selectionActions = true
-        /// Where suggestions show (M3.14): always in the notch (the user's choice, 2026-12-23), or
-        /// inline at the cursor with the notch as the fallback.
-        public var place = Place.notch
+        /// Where suggestions show (M3.14): inline at the cursor with the notch as the fallback (the
+        /// default, the user's choice, 2026-12-23), or always in the notch.
+        public var place = Place.cursor
         /// The same for the pill, chosen on its own page: `notch` here means always in the pill.
-        public var pillPlace = Place.notch
+        public var pillPlace = Place.cursor
 
         public enum Place: String, Codable, Sendable, CaseIterable {
             case notch, cursor
