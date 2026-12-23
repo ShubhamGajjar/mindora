@@ -59,16 +59,11 @@ extension MindoraConfig {
         /// Where suggestions show (M3.14): always in the notch (the user's choice, 2026-12-23), or
         /// inline at the cursor with the notch as the fallback.
         public var place = Place.notch
+        /// The same for the pill, chosen on its own page: `notch` here means always in the pill.
+        public var pillPlace = Place.notch
 
         public enum Place: String, Codable, Sendable, CaseIterable {
             case notch, cursor
-
-            public var displayName: String {
-                switch self {
-                case .notch: "Always at Notch"
-                case .cursor: "At Cursor"
-                }
-            }
         }
 
         public static let beforeRange = 100...8_000
@@ -122,13 +117,14 @@ extension MindoraConfig {
             labs = (try? c.decodeIfPresent(Labs.self, forKey: .labs)) ?? defaults.labs
             selectionActions = (try? c.decodeIfPresent(Bool.self, forKey: .selectionActions)) ?? defaults.selectionActions
             place = (try? c.decodeIfPresent(Place.self, forKey: .place)) ?? defaults.place
+            pillPlace = (try? c.decodeIfPresent(Place.self, forKey: .pillPlace)) ?? defaults.pillPlace
             shortcuts = (try? c.decodeIfPresent(AutocompleteShortcuts.self, forKey: .shortcuts)) ?? defaults.shortcuts
             personalization = (try? c.decodeIfPresent(Personalization.self, forKey: .personalization)) ?? defaults.personalization
         }
 
         enum CodingKeys: String, CodingKey {
             case enabled, before, after, apps, insideText, length, typoGuard, fixSpelling, model, accessoryButton, shortcuts, personalization
-            case privateWindows, conversationContext, sites, emoji, battery, labs, selectionActions, place
+            case privateWindows, conversationContext, sites, emoji, battery, labs, selectionActions, place, pillPlace
         }
 
         /// Experiments (M3.11): each off until turned on.

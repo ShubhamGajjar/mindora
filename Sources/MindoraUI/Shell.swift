@@ -455,19 +455,97 @@ public final class NotchController {
     public var suggestion: NotchSuggestionModel? {
         didSet {
             suggestion?.canShow = { [weak self] in self?.takesSuggestion ?? false }
+            suggestion?.isPill = { [weak self] in self?.model.placement == .pill }
             suggestion?.onVisibilityChange = { [weak self] in self?.refresh() }
             refresh()
         }
     }
 
-    /// A notch on the screen with the key window, with nothing in it that comes before a
+    /// A notch or pill on the screen with the key window, with nothing in it that comes before a
     /// suggestion: dictation, a prompt's buttons, or the hub open under the pointer.
     private var takesSuggestion: Bool {
-        guard model.placement == .notch, dictation?.isVisible != true, let index = currentActiveIndex else { return false }
+        guard model.placement == .notch || model.placement == .pill, dictation?.isVisible != true, let index = currentActiveIndex else { return false }
         if suggestion?.isVisible == true, index != lastActiveIndex { refresh() }
         let names = screens.map(\.screen.localizedName)
-        guard model.screens(for: .notch).pick(screens: names, active: index).contains(index) else { return false }
+        guard model.screens(for: model.placement).pick(screens: names, active: index).contains(index) else { return false }
         return screens[index].state.takesSuggestion
+    }
+
+    // MARK: The pill's suggestion island (M3.14)
+
+    private var islandPanel: NSPanel?
+    private let island = SuggestionIslandState()
+    /// Bumped by every change, so an older grow or hide does nothing.
+    private var islandGeneration = 0
+
+    /// Shows, moves or takes away the island for the current suggestion. The pill under it is hidden
+    /// meanwhile, but keeps its panel: its clicks and its hub don't change.
+    private func updateIsland() {
+        let wanted = suggestion?.isVisible == true && model.placement == .pill
+        guard wanted, let index = currentActiveIndex ?? lastActiveIndex, screens.indices.contains(index) else { return closeIsland() }
+        let item = screens[index]
+        let recording = model.stack.activities.first { $0.id == "meeting" && $0.kind == .recording }
+        island.suggestion = suggestion
+        if island.recording != recording { island.recording = recording }
+        island.style = model.pillStyle
+        island.reduceTransparency = model.reduceTransparency
+        island.liquid = model.liquidGlass.isOn(lowPowerMode: MotionTierModel.shared.effective.lowPowerMode)
+        island.menuBarHeight = item.menuBarHeight
+        // Another notch app keeps the camera to itself: under the menu bar then (review fix).
+        island.camera = item.isReal && model.otherNotchApp == nil ? CGSize(width: item.notch.width, height: item.notch.height) : nil
+        for (other, screen) in screens.enumerated() { screen.state.underIsland = other == index }
+        let panel = islandPanel ?? makeIslandPanel()
+        islandPanel = panel
+        let size = SuggestionIslandView.panelSize
+        let screen = item.screen.frame
+        let frame = CGRect(x: screen.midX - size.width / 2, y: screen.maxY - size.height, width: size.width, height: size.height)
+        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        guard !panel.isVisible || !island.open else { return }
+        island.closing = false
+        islandGeneration += 1
+        let generation = islandGeneration
+        if !panel.isVisible {
+            island.fromPill = item.panel.isVisible && item.state.stack.top != nil
+            island.pillWidth = item.panel.frame.width
+            panel.orderFrontRegardless()
+            // Drawn closed first, so it grows from the pill or the camera, not from midway.
+            panel.contentView?.layoutSubtreeIfNeeded()
+            panel.displayIfNeeded()
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.islandGeneration == generation else { return }
+            withAnimation(NotchView.morph) { self.island.open = true }
+        }
+    }
+
+    /// Shrinks the island back where it came from, then takes its panel away.
+    private func closeIsland() {
+        guard let panel = islandPanel, panel.isVisible, island.open || !screens.allSatisfy({ !$0.state.underIsland }) else { return }
+        islandGeneration += 1
+        let generation = islandGeneration
+        // It fades as it shrinks, so no empty capsule covers the pill, dictation or a prompt (review fix).
+        withAnimation(NotchView.morph) { island.open = false }
+        withAnimation(NotchView.morph == nil ? nil : .easeOut(duration: 0.18)) { island.closing = true }
+        screens.forEach { $0.state.underIsland = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.morphTime) { [weak self] in
+            guard let self, self.islandGeneration == generation else { return }
+            panel.orderOut(nil)
+            self.island.suggestion = nil
+        }
+    }
+
+    private func makeIslandPanel() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 4)  // Over the pill's.
+        panel.collectionBehavior = [.fullScreenAuxiliary, .stationary, .canJoinAllSpaces, .ignoresCycle]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.isReleasedWhenClosed = false
+        panel.sharingType = .none  // Never in a screen share, like the notch.
+        panel.contentView = NSHostingView(rootView: SuggestionIslandView(state: island))
+        return panel
     }
 
     private var screens: [Screen] = []
@@ -577,6 +655,7 @@ public final class NotchController {
             state.notchWidth = notch.width
             state.notchHeight = notch.height
             state.isReal = isReal
+            state.onPillHub = { [weak self] in self?.suggestion?.recheck() }
             return Screen(screen: screen, notch: notch, isReal: isReal, menuBarHeight: menuBar, panel: panel, state: state)
         }
         refresh()
@@ -713,6 +792,7 @@ public final class NotchController {
         hub?.setShown(screens.contains { ($0.state.hub != nil || $0.state.pillHub != nil) && $0.panel.isVisible })
         // Something that comes first may have arrived: the suggestion goes back to the cursor.
         suggestion?.recheck()
+        updateIsland()
     }
 
     /// The index of the screen with the key window.
@@ -1173,6 +1253,13 @@ final class NotchState {
     var dictation: DictationHUDModel?
     /// Set while autocomplete suggests on this screen (M3.14).
     var suggestion: NotchSuggestionModel?
+    /// The suggestion's island is over this pill, which it grew out of (M3.14).
+    var underIsland = false
+    /// The pill's hub popover is open.
+    var pillHubOpen = false {
+        didSet { if pillHubOpen != oldValue { onPillHub?() } }
+    }
+    @ObservationIgnored var onPillHub: (() -> Void)?
     /// A quick notice in the ears.
     var notice: ShellNotice?
     /// Live captions under the notch while recording.
@@ -1288,7 +1375,15 @@ extension NotchState {
     }
 
     /// Nothing here comes before a suggestion (the same order as `liveScene`).
-    var takesSuggestion: Bool { dictation == nil && prompt == nil && notice?.isWarning != true && !(expanded && hub != nil) }
+    var takesSuggestion: Bool {
+        guard dictation == nil, prompt == nil, notice?.isWarning != true, !(expanded && hub != nil) else { return false }
+        // The island hides the whole pill: not over a warning, a question (a second call's prompt
+        // while recording too, which only the pill shows) or its open hub (review fix). A recording's
+        // Pause and Stop come back with the pill, and a click there still opens the hub.
+        guard pill else { return true }
+        return !pillHubOpen && stack.top?.warning == nil
+            && !stack.activities.contains { $0.kind == .approval && !$0.actions.isEmpty }
+    }
 }
 
 /// The notch: black, hanging from the top. Its ears either side of the camera carry the Mindora
@@ -1592,6 +1687,14 @@ struct PillView: View {
                 DictationPillView(hud: dictation)
             } else {
                 activityPill
+                    .opacity(state.underIsland ? 0 : 1)
+                    .animation(.easeInOut(duration: 0.12), value: state.underIsland)
+                    .overlay {
+                        // A faded view takes no clicks: this one opens the hub meanwhile (review fix).
+                        if state.underIsland, state.pillHub != nil {
+                            Color.clear.contentShape(Capsule()).onTapGesture { showsHub.toggle() }
+                        }
+                    }
             }
         }
         .transparencyRoot(state.reduceTransparency)
@@ -1642,12 +1745,14 @@ struct PillView: View {
             // Opened and closed like the notch's hub, so it loads today's events and the track
             // playing, and starts on Meeting while recording (review fix).
             .onChange(of: showsHub) { _, shown in
+                state.pillHubOpen = shown
                 if shown { state.pillHub?.opened() } else { state.pillHub?.closed() }
             }
             // Gone with its pill (dictation took over, the activity ended): closed too (review fix).
             .onDisappear {
                 if showsHub {
                     showsHub = false
+                    state.pillHubOpen = false
                     state.pillHub?.closed()
                 }
             }
@@ -1731,12 +1836,12 @@ extension View {
     /// off in Low Power Mode by default). Reduce Transparency makes it 85% black. The pill's panel is
     /// borderless, non-opaque and clear, so the glass samples the desktop behind it. Only the
     /// background changes between styles, so a change keeps the pill's content (review fix).
-    fileprivate func pillSurface(style: NotchStyle, reduceTransparency: Bool, liquid: Bool) -> some View {
+    func pillSurface(style: NotchStyle, reduceTransparency: Bool, liquid: Bool, shape: some Shape = Capsule()) -> some View {
         let glassy = !reduceTransparency && style != .black
         return background {
             ZStack {
                 if glassy && !liquid {
-                    Capsule().fill(.ultraThinMaterial)
+                    shape.fill(.ultraThinMaterial)
                         // Drawn as active: the pill's panel is never key, and an inactive material greys out.
                         .environment(\.controlActiveState, .key)
                         .environment(\.colorScheme, .dark)
@@ -1744,17 +1849,17 @@ extension View {
                 // The colour is drawn over the glass, not asked of it as a tint, which macOS mutes
                 // while the panel isn't key (as the notch's surface).
                 if !glassy {
-                    Capsule().fill(.black.opacity(reduceTransparency ? 0.85 : 1))
+                    shape.fill(.black.opacity(reduceTransparency ? 0.85 : 1))
                 } else if style == .tinted {
-                    Capsule().fill(liquid ? NotchSurface<Capsule>.liquidTintColor : NotchSurface<Capsule>.tintColor)
-                    Capsule().fill(.black.opacity(NotchSurface<Capsule>.depth(liquid: liquid)))
+                    shape.fill(liquid ? NotchSurface<Capsule>.liquidTintColor : NotchSurface<Capsule>.tintColor)
+                    shape.fill(.black.opacity(NotchSurface<Capsule>.depth(liquid: liquid)))
                 } else {
-                    Capsule().fill(.black.opacity(liquid ? NotchSurface<Capsule>.liquidGlassTint : NotchSurface<Capsule>.glassTint))
-                    Capsule().fill(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.18), .init(color: .clear, location: 0.62)], startPoint: .top, endPoint: .bottom))
+                    shape.fill(.black.opacity(liquid ? NotchSurface<Capsule>.liquidGlassTint : NotchSurface<Capsule>.glassTint))
+                    shape.fill(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.18), .init(color: .clear, location: 0.62)], startPoint: .top, endPoint: .bottom))
                 }
             }
         }
-        .glassEffect(glassy && liquid ? .clear : .identity, in: .capsule)
+        .glassEffect(glassy && liquid ? .clear : .identity, in: AnyShape(shape))
     }
 }
 

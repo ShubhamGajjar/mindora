@@ -134,7 +134,6 @@ struct AutocompleteGeneralPane: View {
         Form {
             Section {
                 Toggle("Suggest as you type", isOn: binding(\.enabled))
-                SuggestionPlaceRow(config: settings.config)
                 stateRow
                 if accessibility != .granted {
                     Button("Allow Accessibility…") { Task { accessibility = await settings.permissions.request(.accessibility) } }

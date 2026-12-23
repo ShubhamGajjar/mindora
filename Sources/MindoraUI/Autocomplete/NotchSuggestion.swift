@@ -16,8 +16,12 @@ public final class NotchSuggestionModel: NotchSuggesting {
     /// Accept all just went in: the mark plays done while the strip lingers (B14).
     public private(set) var done = false
 
-    /// `autocomplete.place` is the notch; else it's only the fallback for inline.
-    @ObservationIgnored public private(set) var always = true
+    /// The setting for the place in use, the notch's or the pill's, is Always; else it's only the
+    /// fallback for inline.
+    public var always: Bool { (isPill?() == true ? pillPlace : place) == .notch }
+    @ObservationIgnored var place = MindoraConfig.Autocomplete.Place.notch
+    @ObservationIgnored var pillPlace = MindoraConfig.Autocomplete.Place.notch
+    @ObservationIgnored var isPill: (() -> Bool)?
     /// Whether the notch can show it now (`NotchController`): none here, or busy with something
     /// that comes first.
     @ObservationIgnored var canShow: (() -> Bool)?
@@ -36,7 +40,8 @@ public final class NotchSuggestionModel: NotchSuggesting {
         following?.cancel()
         following = Task { [weak self] in
             for await config in await config.changes() {
-                self?.always = config.autocomplete.place == .notch
+                self?.place = config.autocomplete.place
+                self?.pillPlace = config.autocomplete.pillPlace
             }
         }
     }

@@ -87,20 +87,61 @@ import Testing
         })
     }
 
-    /// Autocomplete's place row (M3.14), in each choice.
+    static func save(_ view: some View, size: CGSize, _ name: String) async throws {
+        guard let folder else { return }
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        host.frame = NSRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: true)
+        window.contentView = host
+        try await Task.sleep(for: .milliseconds(400))
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try bitmap.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "\(name).png"))
+    }
+
+    /// Autocomplete's place row (M3.14), on each page.
     @Test func rendersThePlaceRow() async throws {
         guard let folder = Self.folder else { return }
-        for place in MindoraConfig.Autocomplete.Place.allCases {
+        for pill in [false, true] {
             let store = try ConfigStore(url: folder.appending(path: "place-\(UUID().uuidString).json"))
-            try await store.update { $0.autocomplete.place = place }
-            let host = NSHostingView(rootView: Form { Section("Autocomplete") { SuggestionPlaceRow(config: store) } }.formStyle(.grouped).frame(width: 640, height: 210))
-            host.frame = NSRect(x: 0, y: 0, width: 640, height: 210)
-            let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: true)
-            window.contentView = host
-            try await Task.sleep(for: .milliseconds(400))
-            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-            host.cacheDisplay(in: host.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "place-\(place.rawValue).png"))
+            let form = Form { Section("Autocomplete") { SuggestionPlaceRow(config: store, pill: pill) } }.formStyle(.grouped)
+            try await Self.save(form, size: CGSize(width: 640, height: 210), "place-\(pill ? "pill" : "notch")")
+        }
+    }
+
+    /// The pill's suggestion island (M3.14): closed behind the camera, open, long, and while recording.
+    @Test func rendersTheIsland() async throws {
+        guard Self.folder != nil else { return }
+        let notch = CGSize(width: 185, height: 32), hole = CGSize(width: 40, height: 28)
+        let short = " revised deck by Friday", long = short + ", along with the numbers from last week's review"
+        for (name, text, open, recording, camera) in [
+            ("closed", short, false, false, notch), ("notch", short, true, false, notch), ("hole", short, true, false, hole),
+            ("long", long, true, true, notch), ("none", short, true, false, nil),
+        ] as [(String, String, Bool, Bool, CGSize?)] {
+            let model = NotchSuggestionModel()
+            model.canShow = { true }
+            _ = model.take(SuggestionDisplay(text: text, caret: nil, fieldFrame: nil, placement: .mirror, lead: "Thanks for the notes, I'll send the"))
+            let state = SuggestionIslandState()
+            state.suggestion = model
+            state.open = open
+            state.camera = camera
+            state.menuBarHeight = 32
+            if recording {
+                state.recording = Activity(id: "meeting", kind: .recording, title: "Recording", started: Date().addingTimeInterval(-1458), symbol: "record.circle.fill")
+            }
+            let desk = ZStack(alignment: .top) {
+                LinearGradient(colors: [Color(red: 0.3, green: 0.4, blue: 0.66), Color(red: 0.6, green: 0.45, blue: 0.7)], startPoint: .top, endPoint: .bottomTrailing)
+                Rectangle().fill(.black.opacity(0.18)).frame(height: 32)
+                SuggestionIslandView(state: state).frame(width: SuggestionIslandView.panelSize.width, height: SuggestionIslandView.panelSize.height)
+                if camera == notch {
+                    UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10).fill(.black).frame(width: 185, height: 32)
+                } else if camera == hole {
+                    // The camera's hole, ringed so the picture shows where it is.
+                    Circle().fill(.black).overlay(Circle().strokeBorder(.white.opacity(0.3))).frame(width: 16, height: 16).padding(.top, 10)
+                }
+            }
+            .frame(width: 640, height: 190, alignment: .top)
+            try await Self.save(desk, size: CGSize(width: 640, height: 190), "island-\(name)")
         }
     }
 }

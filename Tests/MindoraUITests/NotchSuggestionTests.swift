@@ -115,16 +115,66 @@ struct NotchSuggestionTests {
         #expect(model.lines == 1)
     }
 
-    @Test func theOrderStartsWithTheChoiceAndEndsWithThePill() {
-        #expect(SuggestionPlaceRow.steps(.cursor) == [.inline, .notch, .pill])
-        #expect(SuggestionPlaceRow.steps(.notch) == [.notch, .inline, .pill])
+    @Test func theOrderStartsWithTheChoiceAndEndsWithTheCard() {
+        #expect(SuggestionPlaceRow.steps(.cursor, pill: false) == [.inline, .notch, .card])
+        #expect(SuggestionPlaceRow.steps(.notch, pill: false) == [.notch, .inline, .card])
+        #expect(SuggestionPlaceRow.steps(.cursor, pill: true) == [.inline, .pill, .card])
+        #expect(SuggestionPlaceRow.steps(.notch, pill: true) == [.pill, .inline, .card])
+    }
+
+    @Test func theNotchAndThePillEachFollowTheirOwnChoice() {
+        let model = Self.model()
+        var pill = false
+        model.isPill = { pill }
+        model.pillPlace = .cursor
+        #expect(model.always)
+        pill = true
+        #expect(!model.always)
+    }
+
+    @Test func theIslandNeverCoversWhatThePillMustShow() {
+        let state = NotchState()
+        state.pill = true
+        let since = Date()
+        // As a real recording is, with its buttons.
+        state.stack.set(Activity(
+            id: "meeting", kind: .recording, title: "Recording", started: since, symbol: "record.circle.fill",
+            actions: [ActivityAction(id: "pause", title: "Pause"), ActivityAction(id: "stop", title: "Stop", isPrimary: true)]))
+        #expect(state.takesSuggestion)
+        state.stack.set(NotchSceneTests.prompt("call.second"))
+        #expect(!state.takesSuggestion, "a second call's buttons, while recording")
+        state.stack.remove("call.second")
+        state.pillHubOpen = true
+        #expect(!state.takesSuggestion)
+        state.pillHubOpen = false
+        var failing = Activity(id: "meeting", kind: .recording, title: "Recording", started: since, symbol: "record.circle.fill")
+        failing.warning = "No microphone"
+        state.stack.set(failing)
+        #expect(!state.takesSuggestion)
+    }
+
+    @Test func theIslandFitsItsPanelBelowTheCamera() {
+        // A notch, a punch hole, and no camera.
+        for camera in [CGSize(width: 185, height: 32), CGSize(width: 40, height: 30), nil] {
+            for recording in [false, true] {
+                let size = SuggestionIslandView.size(lines: 4, recording: recording, camera: camera)
+                let top = SuggestionIslandView.top(camera: camera, menuBarHeight: 38)
+                #expect(size.width <= SuggestionIslandView.panelSize.width)
+                #expect(top + size.height <= SuggestionIslandView.panelSize.height)
+                if let camera {
+                    let text = 4 * SuggestionNotchView.lineHeight + 14
+                    #expect(top + size.height - text >= camera.height, "the text starts under the camera")
+                }
+            }
+        }
     }
 
     @Test func theSettingDefaultsToTheNotchAndRoundTrips() throws {
         #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data("{}".utf8)).autocomplete.place == .notch)
         #expect(try JSONDecoder().decode(MindoraConfig.self, from: Data(#"{"autocomplete":{"place":"moon"}}"#.utf8)).autocomplete.place == .notch)
         var config = MindoraConfig()
-        config.autocomplete.place = .cursor
-        #expect(try JSONDecoder().decode(MindoraConfig.self, from: JSONEncoder().encode(config)).autocomplete.place == .cursor)
+        config.autocomplete.pillPlace = .cursor
+        let again = try JSONDecoder().decode(MindoraConfig.self, from: JSONEncoder().encode(config)).autocomplete
+        #expect(again.place == .notch && again.pillPlace == .cursor)
     }
 }
